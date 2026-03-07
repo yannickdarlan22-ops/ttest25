@@ -1,0 +1,20 @@
+{
+  "name": "worker-agent",
+  "version": "1.0.0",
+  "description": "AI Fleet Control — Worker Agent",
+  "main": "agent.js",
+  "bin": "agent.js",
+  "scripts": {
+    "start": "node agent.js",
+    "dev": "node --watch agent.js",
+    "build-exe": "npx @yao-pkg/pkg . --compress GZip"
+  },
+  "dependencies": {},
+  "pkg": {
+    "targets": ["node22-win-x64"],
+    "outputPath": "../dist-exe",
+    "compress": "GZip",
+    "assets": []
+  },
+  "notes": "Zero npm dependencies — uses only Node.js built-in modules."
+}

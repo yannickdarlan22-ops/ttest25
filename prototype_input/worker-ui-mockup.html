@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worker Agent — UI Mockup</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F8FAFC; color: #111827; }
+
+  /* ── Navigation tabs ── */
+  .tabs { display: flex; gap: 4px; padding: 0 0 0 0; margin-bottom: 0; }
+  .tab { padding: 8px 16px; border-radius: 8px 8px 0 0; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid transparent; border-bottom: none; background: #E5E7EB; color: #6B7280; transition: all .15s; }
+  .tab.active { background: #fff; color: #111827; border-color: #E5E7EB; }
+  .tab:hover:not(.active) { background: #D1D5DB; }
+
+  /* ── Shell ── */
+  .shell { display: flex; height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar { width: 240px; background: #fff; border-right: 1px solid #E5E7EB; display: flex; flex-direction: column; flex-shrink: 0; }
+  .sidebar-header { padding: 20px 20px 16px; border-bottom: 1px solid #E5E7EB; }
+  .sidebar-logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #6366F1, #8B5CF6); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 700; }
+  .logo-text { font-size: 13px; font-weight: 600; color: #111827; line-height: 1.2; }
+  .logo-sub  { font-size: 11px; color: #9CA3AF; }
+
+  .worker-identity { padding: 16px 20px; border-bottom: 1px solid #E5E7EB; }
+  .worker-name { font-size: 14px; font-weight: 600; color: #111827; }
+  .worker-id   { font-size: 10px; color: #9CA3AF; font-family: monospace; margin-top: 2px; word-break: break-all; }
+
+  .nav { flex: 1; padding: 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #6B7280; cursor: pointer; transition: all .15s; }
+  .nav-item:hover  { background: #F3F4F6; color: #111827; }
+  .nav-item.active { background: #EEF2FF; color: #4F46E5; }
+  .nav-item svg    { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid #E5E7EB; }
+  .conn-badge { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green  { background: #10B981; box-shadow: 0 0 0 2px #D1FAE5; }
+  .dot-yellow { background: #F59E0B; box-shadow: 0 0 0 2px #FEF3C7; }
+  .dot-red    { background: #EF4444; box-shadow: 0 0 0 2px #FEE2E2; }
+  .dot-gray   { background: #9CA3AF; }
+
+  /* ── Main ── */
+  .main { flex: 1; overflow-y: auto; }
+  .page { display: none; padding: 28px 32px; }
+  .page.active { display: block; }
+
+  /* ── Setup page ── */
+  .setup-center { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .setup-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; padding: 40px; width: 100%; max-width: 480px; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+  .setup-title { font-size: 20px; font-weight: 700; color: #111827; margin-bottom: 6px; }
+  .setup-sub   { font-size: 14px; color: #6B7280; margin-bottom: 32px; }
+  .form-group  { margin-bottom: 20px; }
+  .form-label  { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; display: block; }
+  .form-hint   { font-size: 11px; color: #9CA3AF; margin-top: 4px; }
+  .form-input  { width: 100%; padding: 10px 14px; border: 1.5px solid #D1D5DB; border-radius: 8px; font-size: 13px; color: #111827; outline: none; transition: border-color .15s; }
+  .form-input:focus { border-color: #6366F1; box-shadow: 0 0 0 3px #EEF2FF; }
+  .form-input.valid { border-color: #10B981; }
+  .btn-primary { width: 100%; padding: 11px; background: #4F46E5; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn-primary:hover { background: #4338CA; }
+  .steps { display: flex; gap: 8px; margin-bottom: 32px; }
+  .step { flex: 1; height: 3px; border-radius: 2px; background: #E5E7EB; }
+  .step.done   { background: #10B981; }
+  .step.active { background: #6366F1; }
+
+  /* ── Dashboard page ── */
+  .page-title { font-size: 20px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+  .page-sub   { font-size: 13px; color: #6B7280; margin-bottom: 24px; }
+
+  .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .status-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; }
+  .sc-label  { font-size: 11px; font-weight: 600; color: #9CA3AF; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 12px; }
+  .sc-icon   { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; font-size: 18px; }
+  .sc-value  { font-size: 18px; font-weight: 700; color: #111827; }
+  .sc-detail { font-size: 12px; color: #6B7280; margin-top: 4px; }
+  .sc-action { margin-top: 14px; }
+  .btn-sm    { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
+  .btn-green { background: #D1FAE5; color: #065F46; }
+  .btn-green:hover { background: #A7F3D0; }
+  .btn-red   { background: #FEE2E2; color: #991B1B; }
+  .btn-red:hover { background: #FECACA; }
+  .btn-indigo { background: #EEF2FF; color: #3730A3; }
+  .btn-indigo:hover { background: #E0E7FF; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-green  { background: #D1FAE5; color: #065F46; }
+  .badge-yellow { background: #FEF3C7; color: #92400E; }
+  .badge-red    { background: #FEE2E2; color: #991B1B; }
+  .badge-indigo { background: #EEF2FF; color: #3730A3; }
+
+  /* ── Metrics ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+  .metric-card  { background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; }
+  .mc-header    { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .mc-title     { font-size: 13px; font-weight: 600; color: #374151; }
+  .mc-value     { font-size: 22px; font-weight: 700; color: #111827; }
+  .progress-bar { height: 8px; background: #F3F4F6; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .5s; }
+  .fill-green  { background: linear-gradient(90deg, #10B981, #34D399); }
+  .fill-indigo { background: linear-gradient(90deg, #6366F1, #818CF8); }
+  .fill-orange { background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+  .fill-red    { background: linear-gradient(90deg, #EF4444, #F87171); }
+  .mc-sub      { font-size: 11px; color: #9CA3AF; margin-top: 6px; }
+
+  /* ── Models ── */
+  .models-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .models-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .models-title  { font-size: 14px; font-weight: 600; color: #111827; }
+  .model-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F3F4F6; }
+  .model-row:last-child { border-bottom: none; }
+  .model-name { font-size: 13px; font-weight: 500; color: #111827; display: flex; align-items: center; gap: 8px; }
+  .model-icon { width: 28px; height: 28px; background: #F3F4F6; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .model-size { font-size: 12px; color: #6B7280; }
+  .model-actions { display: flex; gap: 6px; }
+
+  /* ── Log tail ── */
+  .log-card { background: #111827; border-radius: 12px; padding: 20px; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.6; }
+  .log-header { font-size: 11px; font-weight: 600; color: #4B5563; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  .log-line  { color: #9CA3AF; }
+  .log-ok    { color: #34D399; }
+  .log-warn  { color: #FCD34D; }
+  .log-error { color: #F87171; }
+  .log-info  { color: #60A5FA; }
+  .log-time  { color: #4B5563; }
+
+  /* ── Approval banner ── */
+  .banner { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid; }
+  .banner-yellow { background: #FFFBEB; border-color: #FDE68A; }
+  .banner-green  { background: #ECFDF5; border-color: #A7F3D0; }
+  .banner-icon   { font-size: 20px; }
+  .banner-text   { font-size: 13px; font-weight: 500; color: #374151; }
+  .banner-sub    { font-size: 12px; color: #6B7280; margin-top: 2px; }
+
+  /* ── Heartbeat pulse ── */
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .pulse { animation: pulse 2s infinite; }
+
+  /* ── Section headers ── */
+  .section-title { font-size: 13px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- TAB SWITCHER -->
+<div style="background:#F8FAFC; padding:16px 16px 0; border-bottom:1px solid #E5E7EB;">
+  <div style="display:flex; gap:4px; max-width:1200px; margin:0 auto;">
+    <div class="tab active" onclick="showPage('dashboard')">Dashboard</div>
+    <div class="tab" onclick="showPage('setup')">Setup (1er démarrage)</div>
+    <div class="tab" onclick="showPage('pending')">En attente d'approbation</div>
+  </div>
+</div>
+
+<div class="shell">
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      <div class="logo-icon">W</div>
+      <div>
+        <div class="logo-text">Worker Agent</div>
+        <div class="logo-sub">AI Fleet Control</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="worker-identity">
+    <div class="worker-name">GPU-Machine-01</div>
+    <div class="worker-id">8f3ab2c5-56d6-0498-8b51-077940c56708</div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-item active" onclick="switchNav(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Vue d'ensemble
+    </div>
+    <div class="nav-item" onclick="switchNav(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      Ollama
+    </div>
+    <div class="nav-item" onclick="switchNav(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Métriques
+    </div>
+    <div class="nav-item" onclick="switchNav(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Journaux
+    </div>
+    <div class="nav-item" onclick="switchNav(this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Paramètres
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="conn-badge">
+      <div class="dot dot-green pulse"></div>
+      <span style="font-size:12px;font-weight:500;color:#374151;">LB connecté</span>
+    </div>
+    <div style="font-size:11px;color:#9CA3AF;margin-top:4px;">192.168.1.10:8090 · ♥ #247</div>
+  </div>
+</aside>
+
+<!-- ════════════════ PAGES ════════════════ -->
+<main class="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-title">Vue d'ensemble</div>
+    <div class="page-sub">GPU-Machine-01 · v1.0.0 · Uptime 4h 32m</div>
+
+    <!-- Approval banner -->
+    <div class="banner banner-green">
+      <div class="banner-icon">✅</div>
+      <div>
+        <div class="banner-text">Worker approuvé et actif</div>
+        <div class="banner-sub">Ce worker accepte les requêtes d'inférence depuis le Load Balancer.</div>
+      </div>
+    </div>
+
+    <!-- Status cards -->
+    <div class="section-title">Statut des services</div>
+    <div class="status-grid">
+
+      <div class="status-card">
+        <div class="sc-label">Ollama</div>
+        <div class="sc-icon" style="background:#D1FAE5;">🤖</div>
+        <div class="sc-value"><span class="badge badge-green"><span style="width:6px;height:6px;border-radius:50%;background:#10B981;display:inline-block;"></span> Actif</span></div>
+        <div class="sc-detail">3 modèles disponibles · Port 11434</div>
+        <div class="sc-action" style="display:flex;gap:6px;">
+          <button class="btn-sm btn-red">⏹ Arrêter</button>
+          <button class="btn-sm btn-indigo">↺ Redémarrer</button>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div class="sc-label">Load Balancer</div>
+        <div class="sc-icon" style="background:#EEF2FF;">🔗</div>
+        <div class="sc-value"><span class="badge badge-indigo"><span style="width:6px;height:6px;border-radius:50%;background:#6366F1;display:inline-block;"></span> Connecté</span></div>
+        <div class="sc-detail">192.168.1.10:8090 · ♥ toutes les 5s</div>
+        <div class="sc-action">
+          <button class="btn-sm btn-indigo">↺ Reconnecter</button>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div class="sc-label">Inférence locale</div>
+        <div class="sc-icon" style="background:#ECFDF5;">⚡</div>
+        <div class="sc-value"><span class="badge badge-green">En écoute</span></div>
+        <div class="sc-detail">Port 8091 · 0.0.0.0</div>
+        <div class="sc-action">
+          <span style="font-size:12px;color:#6B7280;">12 requêtes traitées</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="section-title">Ressources système</div>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="mc-header">
+          <div class="mc-title">CPU</div>
+          <div class="mc-value">23%</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-green" style="width:23%"></div></div>
+        <div class="mc-sub">Intel Core i9 · 16 cœurs · moy. 30s : 19%</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-header">
+          <div class="mc-title">RAM</div>
+          <div class="mc-value">41%</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-indigo" style="width:41%"></div></div>
+        <div class="mc-sub">6.7 Go / 16 Go utilisés</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-header">
+          <div class="mc-title">GPU</div>
+          <div class="mc-value">67%</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-orange" style="width:67%"></div></div>
+        <div class="mc-sub">NVIDIA RTX 4090 · 72°C · 18.4 / 24 Go VRAM</div>
+      </div>
+      <div class="metric-card">
+        <div class="mc-header">
+          <div class="mc-title">Inférences actives</div>
+          <div class="mc-value">2</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-indigo" style="width:20%"></div></div>
+        <div class="mc-sub">128 tok/s · latence p50 : 340ms</div>
+      </div>
+    </div>
+
+    <!-- Models -->
+    <div class="models-card">
+      <div class="models-header">
+        <div class="models-title">Modèles Ollama (3)</div>
+        <button class="btn-sm btn-indigo">+ Télécharger modèle</button>
+      </div>
+      <div class="model-row">
+        <div class="model-name"><div class="model-icon">🦙</div> llama3:8b</div>
+        <div class="model-size">4.7 Go</div>
+        <div class="model-actions">
+          <button class="btn-sm btn-indigo">▶ Tester</button>
+          <button class="btn-sm btn-red">🗑</button>
+        </div>
+      </div>
+      <div class="model-row">
+        <div class="model-name"><div class="model-icon">🌬️</div> mistral:7b</div>
+        <div class="model-size">4.1 Go</div>
+        <div class="model-actions">
+          <button class="btn-sm btn-indigo">▶ Tester</button>
+          <button class="btn-sm btn-red">🗑</button>
+        </div>
+      </div>
+      <div class="model-row">
+        <div class="model-name"><div class="model-icon">💻</div> codellama:7b</div>
+        <div class="model-size">3.8 Go</div>
+        <div class="model-actions">
+          <button class="btn-sm btn-indigo">▶ Tester</button>
+          <button class="btn-sm btn-red">🗑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log tail -->
+    <div class="log-card">
+      <div class="log-header">Journaux récents</div>
+      <div class="log-line"><span class="log-time">[2026-03-05 12:00:01]</span> <span class="log-ok">✓</span> Worker approuvé par l'admin !</div>
+      <div class="log-line"><span class="log-time">[2026-03-05 12:00:05]</span> <span class="log-info">ℹ</span> ♥ #245 │ CPU:21% RAM:40% │ GPU:65% 71°C │ Ollama:✓</div>
+      <div class="log-line"><span class="log-time">[2026-03-05 12:00:10]</span> <span class="log-info">ℹ</span> ♥ #246 │ CPU:22% RAM:41% │ GPU:66% 72°C │ Ollama:✓</div>
+      <div class="log-line"><span class="log-time">[2026-03-05 12:00:15]</span> <span class="log-ok">✓</span> <span style="color:#6EE7B7;">Requête inférence reçue · llama3:8b · 342ms</span></div>
+      <div class="log-line"><span class="log-time">[2026-03-05 12:00:15]</span> <span class="log-info">ℹ</span> <span class="pulse">♥ #247 │ CPU:23% RAM:41% │ GPU:67% 72°C │ Ollama:✓ ●</span></div>
+    </div>
+  </div>
+
+  <!-- ── SETUP ── -->
+  <div id="page-setup" class="page">
+    <div class="setup-center">
+      <div class="setup-card">
+        <div class="steps">
+          <div class="step done"></div>
+          <div class="step active"></div>
+          <div class="step"></div>
+        </div>
+        <div class="setup-title">Configuration du Worker</div>
+        <div class="setup-sub">Connectez ce poste au Load Balancer AI Fleet Control.</div>
+
+        <div class="form-group">
+          <label class="form-label">URL du Load Balancer</label>
+          <input class="form-input valid" type="text" value="http://192.168.1.10:8090" placeholder="http://192.168.1.10:8090">
+          <div class="form-hint" style="color:#059669;">✓ Serveur joignable</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Token worker</label>
+          <input class="form-input" type="password" value="24d9bb74ef30a2eb0eeb117053e46d97..." placeholder="Token 64 caractères hex">
+          <div class="form-hint">Générez un token depuis le dashboard Admin → Tokens.</div>
+        </div>
+
+        <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;padding:14px;margin-bottom:24px;">
+          <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px;">Ce worker sera enregistré comme :</div>
+          <div style="font-size:12px;color:#6B7280;display:flex;flex-direction:column;gap:4px;">
+            <span>🖥 <strong>GPU-Machine-01</strong></span>
+            <span>🔑 ID : <code style="font-size:11px;">8f3ab2c556d604988b51...</code></span>
+            <span>📡 MAC : aa:bb:cc:dd:ee:ff</span>
+          </div>
+        </div>
+
+        <button class="btn-primary">Connecter au Load Balancer →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PENDING APPROVAL ── -->
+  <div id="page-pending" class="page">
+    <div class="page-title">Vue d'ensemble</div>
+    <div class="page-sub">GPU-Machine-01 · v1.0.0</div>
+
+    <div class="banner banner-yellow">
+      <div class="banner-icon">⏳</div>
+      <div>
+        <div class="banner-text">En attente d'approbation admin</div>
+        <div class="banner-sub">Ce worker est enregistré mais pas encore approuvé. Un administrateur doit l'approuver depuis le dashboard Fleet Control.</div>
+      </div>
+    </div>
+
+    <div class="status-grid">
+      <div class="status-card">
+        <div class="sc-label">Ollama</div>
+        <div class="sc-icon" style="background:#D1FAE5;">🤖</div>
+        <div class="sc-value"><span class="badge badge-green">Actif</span></div>
+        <div class="sc-detail">2 modèles · Port 11434</div>
+      </div>
+      <div class="status-card">
+        <div class="sc-label">Load Balancer</div>
+        <div class="sc-icon" style="background:#EEF2FF;">🔗</div>
+        <div class="sc-value"><span class="badge badge-indigo">Enregistré</span></div>
+        <div class="sc-detail">Connecté · En attente d'approbation</div>
+      </div>
+      <div class="status-card">
+        <div class="sc-label">Approbation</div>
+        <div class="sc-icon" style="background:#FEF3C7;">⏳</div>
+        <div class="sc-value"><span class="badge badge-yellow">Pending</span></div>
+        <div class="sc-detail">Demandé il y a 2 minutes</div>
+      </div>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:24px;text-align:center;">
+      <div style="font-size:32px;margin-bottom:12px;">🔐</div>
+      <div style="font-size:15px;font-weight:600;color:#111827;margin-bottom:8px;">En attente de validation</div>
+      <div style="font-size:13px;color:#6B7280;max-width:360px;margin:0 auto;">L'administrateur doit approuver <strong>GPU-Machine-01</strong> dans le dashboard → Fleet Overview → Workers en attente.</div>
+      <div style="margin-top:20px;padding:12px;background:#F9FAFB;border-radius:8px;display:inline-block;font-size:12px;font-family:monospace;color:#374151;">
+        <span class="pulse">● </span>Heartbeat actif · Vérification toutes les 5s
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+function showPage(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('page-' + id).classList.add('active');
+}
+function switchNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

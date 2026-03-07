@@ -1,0 +1,364 @@
+﻿openapi: 3.0.3
+info:
+  title: AI Fleet Load Balancer API
+  version: 1.0.0
+  description: API v1 pour remplacer les mocks du prototype Figma (queues/workers/routing/alerts/playbook/users/settings).
+servers:
+  - url: http://127.0.0.1:8088
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+
+  /api/workers:
+    get:
+      summary: Liste des workers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Worker' }
+
+  /api/workers/{workerId}:
+    get:
+      summary: Détail worker
+      parameters:
+        - in: path
+          name: workerId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Worker' }
+
+  /api/workers/{workerId}/actions:
+    post:
+      summary: Action worker (start/stop/restart/drain)
+      parameters:
+        - in: path
+          name: workerId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [start, stop, restart, drain]
+      responses:
+        '200':
+          description: Action acceptée
+
+  /api/workers/{workerId}/metrics/series:
+    get:
+      summary: Séries temporelles worker
+      parameters:
+        - in: path
+          name: workerId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: range
+          schema: { type: string, example: 15m }
+      responses:
+        '200':
+          description: OK
+
+  /api/workers/{workerId}/logs:
+    get:
+      summary: Logs worker
+      parameters:
+        - in: path
+          name: workerId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: tail
+          schema: { type: integer, default: 300 }
+      responses:
+        '200':
+          description: OK
+
+  /api/queues:
+    get:
+      summary: État des files VIP/Premium/Free
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueueState' }
+
+  /api/requests/enqueue:
+    post:
+      summary: Enqueue requête utilisateur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, tier, textLength]
+              properties:
+                userId: { type: string }
+                tier: { type: string, enum: [vip, premium, free] }
+                textLength: { type: integer }
+      responses:
+        '202':
+          description: Accepted
+
+  /api/routing/rules:
+    get:
+      summary: Liste règles de routage
+      responses:
+        '200':
+          description: OK
+    patch:
+      summary: MAJ règles de routage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                vipPrimaryFirst: { type: boolean }
+                premiumWeighted: { type: boolean }
+                freeThrottle: { type: boolean }
+      responses:
+        '200': { description: Updated }
+
+  /api/routing/decide:
+    post:
+      summary: Décision de routage (score composite)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId]
+              properties:
+                requestId: { type: string }
+      responses:
+        '200':
+          description: Backend choisi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoutingDecision' }
+
+  /api/alerts:
+    get:
+      summary: Liste alertes
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [active, resolved] }
+        - in: query
+          name: level
+          schema: { type: string, enum: [critical, warning, info] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlertItem' }
+
+  /api/playbook/rules:
+    get:
+      summary: Règles playbook
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Ajouter règle playbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaybookRule' }
+      responses:
+        '201': { description: Created }
+
+  /api/playbook/history:
+    get:
+      summary: Historique exécutions playbook
+      responses:
+        '200': { description: OK }
+
+  /api/playbook/execute:
+    post:
+      summary: Exécuter une règle playbook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ruleId, workerId]
+              properties:
+                ruleId: { type: string }
+                workerId: { type: string }
+      responses:
+        '200': { description: Executed }
+
+  /api/users:
+    get:
+      summary: Liste users + crédits
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserCredit' }
+
+  /api/credits/summary:
+    get:
+      summary: KPI crédits
+      responses:
+        '200': { description: OK }
+
+  /api/settings:
+    get:
+      summary: Récupérer settings
+      responses:
+        '200': { description: OK }
+    patch:
+      summary: MAJ settings
+      responses:
+        '200': { description: Updated }
+
+  /api/settings/certs:
+    get:
+      summary: Certificats mTLS
+      responses:
+        '200': { description: OK }
+
+  /api/settings/keys:
+    get:
+      summary: API keys
+      responses:
+        '200': { description: OK }
+
+components:
+  schemas:
+    Worker:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        platform: { type: string, enum: [mac, windows, linux] }
+        networkType: { type: string, enum: [lan, wan] }
+        workerType: { type: string, enum: [primary, secondary] }
+        status: { type: string, enum: [running, draining, crashed, offline] }
+        cpu: { type: number }
+        ram: { type: number }
+        ramAvailable: { type: number }
+        gpu: { type: number }
+        gpuTemp: { type: number }
+        activeInferences: { type: integer }
+        maxParallel: { type: integer }
+        tokensPerSec: { type: number }
+        errorRate: { type: number }
+        latencyP50: { type: number }
+        latencyP95: { type: number }
+        latencyP99: { type: number }
+        latencyToLb: { type: number }
+        loadedModels:
+          type: array
+          items: { type: string }
+        diskModels:
+          type: array
+          items: { type: string }
+        profile: { type: string }
+        lastHeartbeat: { type: string }
+
+    QueueItem:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        textLength: { type: integer }
+        queuedAt: { type: string }
+        estimatedWait: { type: integer }
+
+    QueueTier:
+      type: object
+      properties:
+        count: { type: integer }
+        avgWaitTime: { type: integer }
+        requestsPerMin: { type: integer }
+        requests:
+          type: array
+          items: { $ref: '#/components/schemas/QueueItem' }
+
+    QueueState:
+      type: object
+      properties:
+        vip: { $ref: '#/components/schemas/QueueTier' }
+        premium: { $ref: '#/components/schemas/QueueTier' }
+        free: { $ref: '#/components/schemas/QueueTier' }
+
+    RoutingDecision:
+      type: object
+      properties:
+        requestId: { type: string }
+        queueTier: { type: string }
+        workerId: { type: string }
+        score: { type: integer }
+        reason: { type: string }
+
+    AlertItem:
+      type: object
+      properties:
+        id: { type: string }
+        level: { type: string, enum: [critical, warning, info] }
+        workerId: { type: string }
+        workerName: { type: string }
+        ruleId: { type: string }
+        message: { type: string }
+        triggeredAt: { type: string, format: date-time }
+        resolvedAt: { type: string, nullable: true }
+        duration: { type: string, nullable: true }
+        resolution: { type: string, nullable: true }
+
+    PlaybookRule:
+      type: object
+      properties:
+        id: { type: string }
+        description: { type: string }
+        symptom: { type: string }
+        action: { type: string }
+        validation: { type: string }
+        status: { type: string }
+        executionCount: { type: integer }
+        successRate: { type: number }
+
+    UserCredit:
+      type: object
+      properties:
+        id: { type: string }
+        tier: { type: string, enum: [vip, premium, free] }
+        creditsUsed: { type: integer }
+        dailyLimit: { type: integer }
+        requestsToday: { type: integer }
+        lastActive: { type: string }
+        status: { type: string }

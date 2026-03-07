@@ -1,0 +1,34 @@
+﻿# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# OpenClaw / local worktrees
+.claude/
+
+# Node
+**/node_modules/
+**/dist/
+**/dist-exe/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Rust / Tauri build artifacts
+**/target/
+**/*.pdb
+
+# Tauri sidecars & generated bundles
+prototype_input/worker-ui/src-tauri/binaries/
+prototype_input/worker-ui/src-tauri/gen/
+prototype_input/worker-ui/src-tauri/target/
+prototype_input/worker-ui/dist/
+
+# Local runtime data
+*.db
+*.sqlite
+*.sqlite3
+.lb-worker/
+.lb-server/
