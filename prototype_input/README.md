@@ -1,57 +1,65 @@
 ﻿# AI Fleet Control (prototype_input)
 
-Plateforme locale de pilotage d'une flotte de workers Ollama.
+Projet de pilotage d'une flotte de workers Ollama:
+- un Load Balancer (API + UI admin),
+- un agent worker (metrics + contrôle Ollama),
+- une UI worker locale.
 
-## Objectif
+---
 
-Le projet permet de :
-- administrer un **Load Balancer** (API + UI),
-- connecter des **workers** (agent Node),
-- superviser l'état (CPU/RAM/GPU, modèles, approvals),
-- router des requêtes `/v1/chat/completions` vers les workers approuvés.
+## Documentation (à lire dans cet ordre)
 
-## Composants
+1. `INSTALL.md` — installation, démarrage, build, checks
+2. `ARCHITECTURE.md` — architecture technique et flux
+3. `REVIEW_RELEASE_1.md` — audit de l'état actuel (ce qui marche / ce qui manque)
+4. `TROUBLESHOOTING.md` — résolution des incidents fréquents
+5. `ROADMAP_RELEASE_2.md` — plan d'action priorisé
 
-- `lb-server/`  
-  Serveur Fastify + SQLite (port `8090`), auth admin JWT, tokens workers.
-- `src/` + `src-tauri/`  
-  UI Load Balancer (React/Vite + Tauri desktop).
-- `worker-agent/`  
-  Agent worker Node (port local `8091`), collecte métriques, contrôle Ollama.
-- `worker-ui/`  
-  UI Worker (React/Vite + Tauri), setup + dashboard local.
-- `build-worker.bat`  
-  Pipeline Windows pour build `worker-agent.exe` + bundle Tauri (`.msi` / `.exe`).
+---
 
-## Démarrage rapide
+## Démarrage express
 
-Voir `INSTALL.md` pour le détail complet.
+```powershell
+# 1) LB backend
+cd lb-server
+npm install
+node server.js
 
-Résumé :
-1. Lancer `lb-server` (`npm install && node server.js`)  
-2. Générer un token worker depuis `Settings -> Worker Tokens`  
-3. Lancer `worker-agent` (wizard) et valider le token  
-4. Approuver le worker dans le dashboard LB  
-5. Vérifier dans les deux UI : statut, metrics, Ollama, modèles
+# 2) LB frontend (depuis prototype_input)
+cd ..
+npm install
+npm run dev
 
-## Build release (Windows)
-
-Depuis `prototype_input/` :
-
-```bat
-build-worker.bat
+# 3) worker-agent
+cd worker-agent
+node agent.js
 ```
 
-Artifacts :
+Puis dans l'UI LB:
+- créer token worker,
+- approuver le worker,
+- vérifier métriques et état Ollama.
+
+---
+
+## Build release (worker)
+
+Depuis `prototype_input`:
+
+```powershell
+.\build-worker.bat
+```
+
+Artefacts:
 - `worker-ui/src-tauri/target/release/bundle/msi/Worker Agent_1.0.0_x64_en-US.msi`
 - `worker-ui/src-tauri/target/release/bundle/nsis/Worker Agent_1.0.0_x64-setup.exe`
 
-## Revue & état projet
+---
 
-Document d'audit / état réel :
-- `REVIEW_RELEASE_1.md`
+## État release actuel
 
-## Note
+Référence Git principale:
+- `release 1` (base)
+- docs renforcées après review opérationnelle
 
-Le repo contient des scripts temporaires `tmp_*` utiles pour debug/migration en phase proto.
-Pour la prochaine release, ils doivent être triés (garder / archiver / supprimer).
+Voir `REVIEW_RELEASE_1.md` pour le détail des validations et limites.

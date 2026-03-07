@@ -1,104 +1,150 @@
-# AI Fleet Control — Installation
+﻿# AI Fleet Control — Installation & Exploitation
 
-## Prérequis
-- Node.js 18+ (pour lb-server et worker-agent)
-- npm 9+
+## 1) Pré-requis
+
+## Windows (recommandé)
+- Node.js 22.x (LTS récent)
+- npm 10+
+- Rust (rustup + cargo) pour build Tauri
+- Visual Studio Build Tools (si build Rust/Tauri from scratch)
+
+Vérification rapide:
+
+```powershell
+node -v
+npm -v
+cargo -V
+rustc -V
+```
+
+Ports utilisés:
+- `8090` : Load Balancer API/UI backend
+- `8091` : Worker Agent local
+- `11434` : Ollama local
 
 ---
 
-## 1. Load Balancer Server (`lb-server`)
+## 2) Structure des dossiers
 
-```bash
-cd lb-server
+- `lb-server/` : backend LB (Fastify + SQLite)
+- `src/` + `src-tauri/` : frontend LB + wrapper desktop
+- `worker-agent/` : agent local du worker
+- `worker-ui/` : UI locale du worker
+- `dist-exe/` : binaires packagés
+
+---
+
+## 3) Démarrage en dev (full stack local)
+
+## 3.1 Load Balancer backend
+
+```powershell
+cd prototype_input\lb-server
 npm install
 node server.js
 ```
 
-Le serveur démarre sur **http://127.0.0.1:8090**
-La base de données SQLite est créée automatiquement dans `~/.lb-server/db.sqlite`
-Le secret JWT est généré automatiquement dans `~/.lb-server/.jwt_secret`
+Attendu:
+- API dispo sur `http://127.0.0.1:8090`
+- base SQLite créée dans `%USERPROFILE%\.lb-server\db.sqlite`
 
-### Premier démarrage
-1. Ouvre l'interface Tauri / frontend
-2. Clique **"Créer le compte admin"** (first-run)
-3. Entre username + mot de passe (min 3/5 de robustesse)
-4. Tu es connecté avec un JWT valide 8h
+## 3.2 Frontend LB
 
----
+```powershell
+cd prototype_input
+npm install
+npm run dev
+```
 
-## 2. Worker Agent (`worker-agent`)
+UI accessible via URL Vite (souvent `http://127.0.0.1:5173`).
 
-Le worker-agent **n'a pas de dépendances npm** — il utilise uniquement les modules Node.js intégrés (`http`, `os`, `crypto`, etc.).
+## 3.3 Worker agent
 
-```bash
-cd worker-agent
+```powershell
+cd prototype_input\worker-agent
 node agent.js
 ```
 
-### Premier démarrage (wizard interactif)
-```
-Load Balancer URL: http://192.168.1.10:8090
-Worker token     : <coller le token généré dans Settings → Worker Tokens>
-```
+Au premier lancement:
+- renseigner URL LB (`http://127.0.0.1:8090` en local)
+- coller un token worker généré depuis l'UI LB (`Settings -> Worker Tokens`)
 
-La config est sauvegardée dans `~/.lb-worker/config.json` (permissions 600).
+Config stockée dans `%USERPROFILE%\.lb-worker\config.json`.
 
-### Ports utilisés
-| Port | Usage |
-|------|-------|
-| 8090 | Load Balancer HTTP API + Dashboard |
-| 8091 | Worker Agent (inference + commands) |
-| 11434 | Ollama (local, géré par le worker) |
+## 3.4 Worker UI (optionnel en dev web)
 
----
-
-## 3. Compiler en .exe (Windows)
-
-### lb-server
-```bash
-cd lb-server
-npm install -g @yao-pkg/pkg
-npm run build-exe
-# → ../dist-exe/Load-Balancer-Server.exe
-```
-
-### worker-agent
-```bash
-cd worker-agent
-npx @yao-pkg/pkg agent.js --target node18-win-x64 --output ../dist-exe/Worker-Agent.exe --compress GZip
-# → ../dist-exe/Worker-Agent.exe
+```powershell
+cd prototype_input\worker-ui
+npm install
+npm run dev
 ```
 
 ---
 
-## 4. Flux complet
+## 4) Parcours fonctionnel nominal
 
+1. Créer compte admin dans LB (premier run)
+2. Créer token worker
+3. Connecter agent worker
+4. Vérifier worker visible en `pending`
+5. Approuver worker
+6. Vérifier:
+   - worker status `RUNNING`
+   - CPU/RAM/GPU Temp non nulles
+   - modèle(s) Ollama remontés
+7. Tester action `Eject` puis vérifier retrait du pool actif
+
+---
+
+## 5) Build release worker (MSI/EXE)
+
+Depuis `prototype_input\`:
+
+```powershell
+.\build-worker.bat
 ```
-[Client API]
-    │
-    ▼ POST http://lb:8090/v1/chat/completions
-[lb-server]
-    │  JWT auth pour admin
-    │  Token auth (X-Worker-Token) pour workers
-    │
-    ▼ POST http://worker-ip:8091/infer
-[worker-agent]
-    │
-    ▼ POST http://127.0.0.1:11434/api/chat
-[Ollama]
-    │
-    ▼ streaming response
+
+Le script:
+1. build `worker-agent.exe`
+2. copie sidecar dans `worker-ui/src-tauri/binaries/`
+3. build Tauri du worker-ui
+
+Artefacts attendus:
+- `worker-ui/src-tauri/target/release/bundle/msi/Worker Agent_1.0.0_x64_en-US.msi`
+- `worker-ui/src-tauri/target/release/bundle/nsis/Worker Agent_1.0.0_x64-setup.exe`
+
+---
+
+## 6) Tests minimum avant livraison
+
+- [ ] Login admin OK
+- [ ] Token worker créé OK
+- [ ] Worker pending -> approved OK
+- [ ] Metrics dynamiques visibles côté LB
+- [ ] Worker UI: LB connecté + Ollama démarré
+- [ ] Eject retire le worker de la flotte active
+- [ ] Build MSI + EXE générés
+
+---
+
+## 7) Commandes de diagnostic rapide
+
+```powershell
+# LB health
+Invoke-RestMethod http://127.0.0.1:8090/api/health
+
+# Worker status
+Invoke-RestMethod http://127.0.0.1:8091/status
+
+# Liste workers (auth requise)
+# (utiliser token JWT admin)
 ```
 
 ---
 
-## 5. Sécurité
+## 8) Limitations connues (release 1)
 
-| Couche | Mécanisme |
-|--------|-----------|
-| Admin UI | JWT HS256 (8h), bcrypt cost 12 |
-| Worker auth | Pre-shared token 64-char hex, stocké en bcrypt |
-| Worker ID | SHA256(mac:hostname:token) — déterministe, anti-usurpation |
-| Rate limiting | 5 tentatives / 15 min sur `/api/admin/login` |
-| Headers | Helmet (HSTS, XSS, CSP, nosniff) |
-| CORS | Restreint aux origines Tauri (`tauri://localhost`) |
+- Projet encore en phase proto (scripts `tmp_*` présents)
+- Peu de tests automatisés e2e
+- Optimisation frontend (code split) à améliorer
+- Durcissement sécurité prod à finaliser
