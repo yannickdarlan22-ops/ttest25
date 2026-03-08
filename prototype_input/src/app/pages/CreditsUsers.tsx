@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from "react";
-import { getUsers } from "../data/liveApi";
+import { getUsers, updateUserCredits } from "../data/liveApi";
 import { EMPTY_USERS } from "../data/liveApi";
 import { Users, TrendingUp, DollarSign, Activity } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -191,7 +191,7 @@ export function CreditsUsers() {
                       QUOTA REACHED
                     </span>
                   ) : (
-                    <button className="px-3 py-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-[#111827] text-xs rounded transition-colors">
+                    <button onClick={async () => { const v = prompt("Nouveau daily limit (credits)", String(user.dailyLimit ?? 0)); if(!v) return; const n = Number(v); if(Number.isNaN(n)) return; await updateUserCredits(user.id, n); setUsersData(await getUsers()); }} className="px-3 py-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-[#111827] text-xs rounded transition-colors">
                       Manage
                     </button>
                   )}
@@ -273,6 +273,7 @@ export function CreditsUsers() {
     </div>
   );
 }
+
 
 
 

@@ -260,10 +260,26 @@ export async function getAlerts() {
   }
 }
 
+function normalizeUser(u: any) {
+  const used = Number(u.credits_used ?? 0);
+  const limit = Number(u.daily_limit ?? 0);
+  const remaining = Math.max(0, limit - used);
+  return {
+    id: u.id,
+    username: u.username,
+    tier: u.tier || "free",
+    creditsUsed: used,
+    dailyLimit: limit,
+    creditsRemaining: remaining,
+    requestsToday: Number(u.requests_today ?? 0),
+    lastActive: u.last_request ? new Date(Number(u.last_request) * 1000).toLocaleString("fr-FR") : "—",
+    status: remaining <= 0 ? "quota_reached" : "active",
+  };
+}
 export async function getUsers() {
   try {
     const data = await getJson(`${API}/users`);
-    return Array.isArray(data) ? data : EMPTY_USERS;
+    return Array.isArray(data) ? data.map(normalizeUser) : EMPTY_USERS;
   } catch {
     return EMPTY_USERS;
   }
@@ -288,4 +304,10 @@ export async function getPlaybookRules() {
 export async function resetAdminPasswordLocal(username: string, newPassword: string, resetKey: string) {
   return post(`${API}/admin/reset-password-local`, { username, new_password: newPassword, reset_key: resetKey });
 }
+
+
+export async function updateUserCredits(id: string, credits: number) {
+  return put(`${API}/users/${id}/credits`, { credits });
+}
+
 

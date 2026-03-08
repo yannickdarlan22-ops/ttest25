@@ -1,5 +1,6 @@
-﻿use std::path::PathBuf;
-use std::process::Command;
+﻿use std::net::TcpStream;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -14,9 +15,16 @@ fn find_sidecar(base: &PathBuf) -> Option<PathBuf> {
     None
 }
 
+fn port_open(port: u16) -> bool {
+    TcpStream::connect(("127.0.0.1", port)).is_ok()
+}
+
 fn spawn_hidden(path: &PathBuf) {
     let mut cmd = Command::new(path);
-    cmd.current_dir(path.parent().unwrap_or(path.as_path()));
+    cmd.current_dir(path.parent().unwrap_or(path.as_path()))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
 
     #[cfg(windows)]
     {
@@ -36,8 +44,9 @@ pub fn run() {
                 .build(),
         )
         .setup(|_app| {
-            let _ = Command::new("taskkill").args(["/F", "/IM", "lb-server.exe"]).output();
-            std::thread::sleep(std::time::Duration::from_millis(600));
+            if port_open(8090) {
+                return Ok(());
+            }
 
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
             let dir = exe.parent().ok_or("exe parent introuvable")?.to_path_buf();

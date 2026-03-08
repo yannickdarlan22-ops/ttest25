@@ -729,42 +729,152 @@ app.put("/api/config", { preHandler: requireAdmin }, async (req) => {
 });
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// ENDPOINT INFERENCE â€” /v1/chat/completions
+const tierQueues = { vip: [], premium: [], free: [] };
+const pendingJobs = new Map();
+let dispatchTickRunning = false;
+
+function enqueueJob(job) {
+  const q = tierQueues[job.tier] || tierQueues.free;
+  q.push(job.id);
+}
+
+function popNextJobId() {
+  for (const t of ['vip', 'premium', 'free']) {
+    const q = tierQueues[t];
+    if (q && q.length) return q.shift();
+  }
+  return null;
+}
+
+async function dispatchOne(job) {
+  const worker = selectBestWorker(job.model);
+  if (!worker) {
+    const q = tierQueues[job.tier] || tierQueues.free;
+    q.unshift(job.id);
+    return false;
+  }
+
+  db.prepare("UPDATE inference_requests SET status='running', started_at=unixepoch(), worker_id=? WHERE id=?").run(worker.id, job.id);
+  db.prepare("UPDATE workers SET active_inferences = active_inferences + 1 WHERE id = ?").run(worker.id);
+
+  try {
+    const result = await callWorker(worker, '/infer', {
+      model: job.model,
+      messages: job.messages,
+      prompt: job.prompt,
+      request_id: job.id,
+    }, 120_000);
+
+    db.prepare("UPDATE inference_requests SET status='done', finished_at=unixepoch() WHERE id=?").run(job.id);
+    db.prepare("UPDATE workers SET active_inferences = MAX(0, active_inferences - 1) WHERE id = ?").run(worker.id);
+    if (job.userId) {
+      db.prepare("UPDATE api_users SET credits_used = credits_used + ?, requests_today = requests_today + 1, last_request = unixepoch() WHERE id = ?").run(estimateCost(job.promptLen), job.userId);
+    }
+    const slot = pendingJobs.get(job.id);
+    if (slot) {
+      slot.resolve(result);
+      pendingJobs.delete(job.id);
+    }
+    return true;
+  } catch (err) {
+    db.prepare("UPDATE inference_requests SET status='error', finished_at=unixepoch(), error=? WHERE id=?").run(err.message, job.id);
+    db.prepare("UPDATE workers SET active_inferences = MAX(0, active_inferences - 1) WHERE id = ?").run(worker.id);
+    const slot = pendingJobs.get(job.id);
+    if (slot) {
+      slot.reject(err);
+      pendingJobs.delete(job.id);
+    }
+    return true;
+  }
+}
+
+async function dispatchTick() {
+  if (dispatchTickRunning) return;
+  dispatchTickRunning = true;
+  try {
+    while (true) {
+      const id = popNextJobId();
+      if (!id) break;
+      const slot = pendingJobs.get(id);
+      if (!slot) continue;
+      const ok = await dispatchOne(slot.job);
+      if (!ok) break;
+    }
+  } finally {
+    dispatchTickRunning = false;
+  }
+}
+
+setInterval(() => { dispatchTick().catch(() => {}); }, 200);
+function isTierEnabled(tier) {
+  if (tier === 'vip') return getConfigBool('vip_enabled', true);
+  if (tier === 'premium') return getConfigBool('premium_enabled', true);
+  return getConfigBool('free_enabled', true);
+}
+
+function hasCredits(user, cost) {
+  const used = Number(user.credits_used || 0);
+  const lim = Number(user.daily_limit || 0);
+  return used + cost <= lim;
+}
+
+function estimateCost(promptLen) {
+  return Math.max(1, Math.ceil((promptLen || 0) / 4));
+}
+// ENDPOINT INFERENCE — /v1/chat/completions
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.post("/v1/chat/completions", async (req, reply) => {
   const apiKey = (req.headers["authorization"] || "").replace("Bearer ", "");
   let user = null;
   if (apiKey) {
-    const candidates = db.prepare("SELECT * FROM api_users WHERE api_key_hint = ?").all(apiKey.slice(0, 8) + "â€¦");
+    const prefix = apiKey.slice(0, 8);
+    const candidates = db.prepare("SELECT * FROM api_users WHERE api_key_hint = ? OR api_key_hint LIKE ?").all(prefix, prefix + "%");
     for (const u of candidates) {
       if (await verifySecret(apiKey, u.api_key_hash)) { user = u; break; }
     }
   }
-  const tier = user?.tier || "free";
+
+  if (!user) return reply.code(401).send({ error: "API key requise" });
+  const tier = user.tier || "free";
   const { model, messages, prompt } = req.body || {};
+  if (!isTierEnabled(tier)) return reply.code(403).send({ error: `Tier désactivé: ${tier}` });
   if (!messages && !prompt) return reply.code(400).send({ error: "messages ou prompt requis" });
 
-  const worker = selectBestWorker(model);
-  if (!worker) return reply.code(503).send({ error: "Aucun worker disponible" });
+  const reqId = `req_${uuidv4().slice(0, 8)}`;
 
-  const reqId     = `req_${uuidv4().slice(0, 8)}`;
+  // Rate limit tier (simple sliding 60s)
+  const nowSec = Math.floor(Date.now()/1000);
+  const recent = db.prepare("SELECT COUNT(*) as c FROM inference_requests WHERE tier = ? AND queued_at >= ?").get(tier, nowSec - 60);
+  const rpmCap = tier === "vip" ? 120 : tier === "premium" ? 60 : 25;
+  if ((recent.c || 0) >= rpmCap) return reply.code(429).send({ error: `Rate limit ${tier} dépassé` });
   const promptLen = messages ? messages.reduce((s, m) => s + (m.content || "").length, 0) : (prompt || "").length;
+  const estCost = estimateCost(promptLen);
+  if (!hasCredits(user, estCost)) return reply.code(402).send({ error: "Crédits insuffisants" });
 
-  db.prepare("INSERT INTO inference_requests (id, tier, worker_id, model, prompt_len, status, started_at) VALUES (?, ?, ?, ?, ?, 'running', unixepoch())").run(reqId, tier, worker.id, model || "default", promptLen);
-  db.prepare("UPDATE workers SET active_inferences = active_inferences + 1 WHERE id = ?").run(worker.id);
+  db.prepare("INSERT INTO inference_requests (id, tier, worker_id, model, prompt_len, status, queued_at) VALUES (?, ?, NULL, ?, ?, 'queued', unixepoch())")
+    .run(reqId, tier, model || "default", promptLen);
+
+  const job = { id: reqId, tier, model, messages, prompt, promptLen, userId: user?.id || null };
 
   try {
-    const result = await callWorker(worker, "/infer", { model, messages, prompt, request_id: reqId }, 120_000);
-    db.prepare("UPDATE inference_requests SET status = 'done', finished_at = unixepoch() WHERE id = ?").run(reqId);
-    db.prepare("UPDATE workers SET active_inferences = MAX(0, active_inferences - 1) WHERE id = ?").run(worker.id);
-    if (user) db.prepare("UPDATE api_users SET credits_used = credits_used + ?, requests_today = requests_today + 1, last_request = unixepoch() WHERE id = ?").run(promptLen, user.id);
+    const result = await new Promise((resolve, reject) => {
+      pendingJobs.set(reqId, { resolve, reject, job, createdAt: Date.now() });
+      enqueueJob(job);
+      dispatchTick().catch(() => {});
+
+      setTimeout(() => {
+        const slot = pendingJobs.get(reqId);
+        if (!slot) return;
+        pendingJobs.delete(reqId);
+        db.prepare("UPDATE inference_requests SET status='error', finished_at=unixepoch(), error='timeout queue/worker' WHERE id=?").run(reqId);
+        reject(new Error("timeout queue/worker"));
+      }, 180000);
+    });
+
     return result;
   } catch (err) {
-    db.prepare("UPDATE inference_requests SET status = 'error', finished_at = unixepoch(), error = ? WHERE id = ?").run(err.message, reqId);
-    db.prepare("UPDATE workers SET active_inferences = MAX(0, active_inferences - 1) WHERE id = ?").run(worker.id);
-    createAlert("warning", worker.id, worker.name, "INFER_FAILED", `Ã‰chec infÃ©rence "${worker.name}": ${err.message}`);
-    return reply.code(502).send({ error: "Ã‰chec worker", detail: err.message });
+    return reply.code(502).send({ error: "Échec worker", detail: err.message });
   }
 });
 
@@ -906,5 +1016,12 @@ function startUdpBroadcast(port) {
   });
   sock.on("error", (e) => console.error("[UDP] Erreur broadcast:", e.message));
 }
+
+
+
+
+
+
+
 
 
