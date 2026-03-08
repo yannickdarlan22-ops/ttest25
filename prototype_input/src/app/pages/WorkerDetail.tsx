@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+﻿import { useParams } from "react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getWorkers, sendWorkerCommand, ejectWorker } from "../data/liveApi";
 import { EMPTY_WORKERS } from "../data/liveApi";
@@ -19,7 +19,7 @@ const platformIcons: Record<string, any> = {
   linux  : MonitorIcon,
 };
 
-// ── Default slider values ─────────────────────────────────────────────────────
+// â”€â”€ Default slider values â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const PARAM_DEFAULTS = [
   { name: "num_ctx",        label: "Context Size", min: 512,  max: 8192, value: 2048 },
   { name: "num_gpu_layers", label: "GPU Layers",   min: 0,    max: 48,   value: 32   },
@@ -33,10 +33,12 @@ type CmdState = "idle" | "loading" | "ok" | "err";
 export function WorkerDetail() {
   const { workerId } = useParams();
   const [workers, setWorkers]   = useState<any[]>(EMPTY_WORKERS);
+  const [history, setHistory] = useState<Array<{time:string;cpu:number;ram:number;gpu:number;tokens:number}>>([]);
   const [activeTab, setActiveTab] = useState<
     "metrics" | "controls" | "models" | "latency" | "playbook" | "logs" | "chaos"
   >("metrics");
   const [cmdState, setCmdState]   = useState<Record<string, CmdState>>({});
+  const [cmdMsg, setCmdMsg] = useState<{type:"ok"|"err"|"info"; text:string} | null>(null);
   const cmdTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   // Controlled slider values
@@ -45,56 +47,45 @@ export function WorkerDetail() {
   );
 
   useEffect(() => {
-    const load = async () => setWorkers(await getWorkers());
+    const load = async () => {
+      const ws = await getWorkers();
+      setWorkers(ws);
+      const w = ws.find((x:any)=>x.id===workerId);
+      if (w) {
+        const t = new Date();
+        const hh = String(t.getHours()).padStart(2,'0');
+        const mm = String(t.getMinutes()).padStart(2,'0');
+        const ss = String(t.getSeconds()).padStart(2,'0');
+        setHistory(prev => [...prev.slice(-29), { time: `${hh}:${mm}:${ss}`, cpu: Number(w.cpu||0), ram: Number(w.ram||0), gpu: Number(w.gpu||0), tokens: Number(w.tokensPerSec||0) }]);
+      }
+    };
     load();
-    const t = setInterval(load, 8000);
+    const t = setInterval(load, 500);
     return () => clearInterval(t);
-  }, []);
+  }, [workerId]);
 
   const worker = workers.find((w) => w.id === workerId);
+  const fallbackWorker = !worker ? workers.find((w) => (w.hostname && w.hostname === workerId) || (w.id||"").startsWith((workerId||"").slice(0,8))) : null;
+  const effectiveWorker = worker || fallbackWorker;
 
-  // Stable chart shape — only recomputes when the live metric value changes.
+  // Stable chart shape â€” only recomputes when the live metric value changes.
   // Using a deterministic sine/cosine pattern so the chart doesn't flicker on
   // every render while still looking like a plausible time series.
-  const cpuData = useMemo(() => {
-    if (!worker) return [];
-    return Array.from({ length: 15 }, (_, i) => ({
-      time : `${i}m`,
-      value: Math.max(0, Math.min(100, worker.cpu  + Math.sin(i * 0.8) * 12)),
-    }));
-  }, [worker?.cpu]);
+  const cpuData = useMemo(() => history.map(h => ({ time: h.time, value: h.cpu })), [history]);
 
-  const ramData = useMemo(() => {
-    if (!worker) return [];
-    return Array.from({ length: 15 }, (_, i) => ({
-      time : `${i}m`,
-      value: Math.max(0, Math.min(100, worker.ram  + Math.cos(i * 0.9) * 8)),
-    }));
-  }, [worker?.ram]);
+  const ramData = useMemo(() => history.map(h => ({ time: h.time, value: h.ram })), [history]);
 
-  const gpuData = useMemo(() => {
-    if (!worker) return [];
-    return Array.from({ length: 15 }, (_, i) => ({
-      time : `${i}m`,
-      value: Math.max(0, Math.min(100, worker.gpu  + Math.sin(i * 1.1 + 1) * 18)),
-    }));
-  }, [worker?.gpu]);
+  const gpuData = useMemo(() => history.map(h => ({ time: h.time, value: h.gpu })), [history]);
 
-  const tokensData = useMemo(() => {
-    if (!worker) return [];
-    return Array.from({ length: 15 }, (_, i) => ({
-      time : `${i}m`,
-      value: Math.max(0, worker.tokensPerSec + Math.cos(i * 0.7 + 2) * 12),
-    }));
-  }, [worker?.tokensPerSec]);
+  const tokensData = useMemo(() => history.map(h => ({ time: h.time, value: h.tokens })), [history]);
 
-  // ── Command helper ────────────────────────────────────────────────────────
+  // â”€â”€ Command helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const runCmd = async (key: string, command: string, args?: Record<string, unknown>) => {
     if (!worker || cmdState[key] === "loading") return;
     setCmdState(s => ({ ...s, [key]: "loading" }));
     if (cmdTimers.current[key]) clearTimeout(cmdTimers.current[key]);
     try {
-      await sendWorkerCommand(worker.id, command, args);
+      await sendWorkerCommand(effectiveWorker.id, command, args);
       setCmdState(s => ({ ...s, [key]: "ok" }));
     } catch {
       setCmdState(s => ({ ...s, [key]: "err" }));
@@ -129,13 +120,13 @@ export function WorkerDetail() {
     return null;
   };
 
-  if (!worker) {
+  if (!effectiveWorker) {
     return (
       <div className="p-6">
         <Link to="/" className="inline-flex items-center gap-2 text-[#6B7280] mb-4 hover:text-[#111827]">
           <ArrowLeft className="w-4 h-4" /> Back
         </Link>
-        <div className="text-[#111827]">Worker not found or still loading…</div>
+        <div className="text-[#111827]">Worker not found or still loadingâ€¦</div>
       </div>
     );
   }
@@ -168,7 +159,7 @@ export function WorkerDetail() {
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
             <PlatformIcon className="w-6 h-6 text-[#6B7280]" />
-            <h1 className="text-2xl text-[#111827]">{worker.name}</h1>
+            <h1 className="text-2xl text-[#111827]">{effectiveWorker.name}</h1>
             <span className={`px-3 py-1 text-xs rounded ${
               worker.status === "running"  ? "bg-[#16A34A]/20 text-[#16A34A]"  :
               worker.status === "crashed"  ? "bg-[#DC2626]/20 text-[#DC2626]"  :
@@ -180,14 +171,18 @@ export function WorkerDetail() {
           </div>
           <div className="flex items-center gap-3 text-sm text-[#6B7280]">
             <span>Platform: {worker.platform}</span>
-            <span>·</span>
+            <span>Â·</span>
             <span>Network: {worker.networkType.toUpperCase()}</span>
-            <span>·</span>
+            <span>Â·</span>
             <span>Type: {worker.workerType.toUpperCase()}</span>
-            <span>·</span>
+            <span>Â·</span>
             <span>Agent v{worker.version || "?"}</span>
-            <span>·</span>
-            <span>{worker.ollamaRunning ? "Ollama running" : "Ollama stopped"}</span>
+            <span>Â·</span>
+            <span>{(effectiveWorker.ollamaRunning ?? effectiveWorker._ollamaRunning) ? "Ollama running" : "Ollama stopped"}</span>
+            <span>•</span>
+            <span>IP: {effectiveWorker.ip_address || "N/A"}</span>
+            <span>•</span>
+            <span>MAC: {effectiveWorker.mac_address || "N/A"}</span>
           </div>
         </div>
       </div>
@@ -211,7 +206,13 @@ export function WorkerDetail() {
         </div>
       </div>
 
-      {/* ── Metrics ───────────────────────────────────────────────────────── */}
+      {cmdMsg && (
+        <div className={`rounded-lg border p-3 text-sm ${cmdMsg.type === "ok" ? "bg-emerald-50 border-emerald-200 text-emerald-800" : cmdMsg.type === "err" ? "bg-red-50 border-red-200 text-red-700" : "bg-blue-50 border-blue-200 text-blue-800"}`}>
+          {cmdMsg.text}
+        </div>
+      )}
+
+      {/* â”€â”€ Metrics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "metrics" && (
         <div className="space-y-6">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
@@ -282,7 +283,7 @@ export function WorkerDetail() {
         </div>
       )}
 
-      {/* ── Controls ──────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Controls â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "controls" && (
         <div className="space-y-6">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
@@ -303,32 +304,32 @@ export function WorkerDetail() {
                 className="flex items-center gap-2 px-6 py-3 bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white rounded-lg transition-colors"
               >
                 {cmdState["stop"] === "loading" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Square className="w-4 h-4" />}
-                Stop
+                Stop Ollama
                 <CmdIcon k="stop" />
               </button>
               <button
-                onClick={() => runCmd("restart", "restart_agent")}
+                onClick={() => runCmd("restart", "ping")}
                 disabled={cmdState["restart"] === "loading"}
                 className="flex items-center gap-2 px-6 py-3 bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 text-black rounded-lg transition-colors"
               >
                 {cmdState["restart"] === "loading" ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
-                Restart Agent
+                Ping / Refresh
                 <CmdIcon k="restart" />
               </button>
               <button
-                onClick={runEject}
+                onClick={() => runCmd("drain", "network_throttle", { clear: true })}
                 disabled={cmdState["drain"] === "loading"}
                 className="flex items-center gap-2 px-6 py-3 bg-[#6B7280] hover:bg-[#4B5563] disabled:opacity-60 text-white rounded-lg transition-colors"
               >
                 {cmdState["drain"] === "loading" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pause className="w-4 h-4" />}
-                Drain
+                Clear Throttle
                 <CmdIcon k="drain" />
               </button>
             </div>
           </div>
 
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-            <h3 className="text-[#111827] mb-4">Ollama Parameters — Live Tuning</h3>
+            <h3 className="text-[#111827] mb-4">Ollama Parameters â€” Live Tuning</h3>
             <div className="space-y-6">
               {PARAM_DEFAULTS.map((param) => (
                 <div key={param.name}>
@@ -355,7 +356,7 @@ export function WorkerDetail() {
             </div>
             <div className="flex gap-3 mt-6">
               <button
-                onClick={() => runCmd("params", "ping")}
+                onClick={() => runCmd("params", "set_params", params as any)}
                 className="px-6 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg transition-colors text-sm"
               >
                 Apply Changes
@@ -371,7 +372,7 @@ export function WorkerDetail() {
         </div>
       )}
 
-      {/* ── Models ────────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Models â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "models" && (
         <div className="space-y-6">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
@@ -391,7 +392,7 @@ export function WorkerDetail() {
                   <div key={model} className="flex items-center justify-between p-4 bg-[#F8FAFC] rounded-lg">
                     <div>
                       <div className="text-[#111827]">{model}</div>
-                      <div className="text-sm text-[#6B7280]">Loaded · {worker.activeInferences} active inferences</div>
+                      <div className="text-sm text-[#6B7280]">Loaded Â· {worker.activeInferences} active inferences</div>
                     </div>
                     <button
                       onClick={() => runCmd(`unload_${model}`, "model_unload", { model })}
@@ -411,7 +412,7 @@ export function WorkerDetail() {
         </div>
       )}
 
-      {/* ── Latency ───────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Latency â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "latency" && (
         <div className="space-y-6">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
@@ -425,7 +426,7 @@ export function WorkerDetail() {
                 <div key={label} className="text-center p-6 bg-[#F8FAFC] rounded-lg">
                   <div className="text-sm text-[#6B7280] mb-1">{label}</div>
                   <div className="text-3xl" style={{ color }}>
-                    {value ? `${value}ms` : "—"}
+                    {value ? `${value}ms` : "â€”"}
                   </div>
                 </div>
               ))}
@@ -438,7 +439,7 @@ export function WorkerDetail() {
               <div className="flex justify-between p-3 bg-[#F8FAFC] rounded">
                 <span className="text-[#6B7280]">Latency to LB</span>
                 <span className="text-[#111827]">
-                  {worker.latencyToLb ? `${worker.latencyToLb}ms` : "—"}
+                  {worker.latencyToLb ? `${worker.latencyToLb}ms` : "â€”"}
                 </span>
               </div>
               <div className="flex justify-between p-3 bg-[#F8FAFC] rounded">
@@ -458,17 +459,17 @@ export function WorkerDetail() {
         </div>
       )}
 
-      {/* ── Playbook ──────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Playbook â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "playbook" && (
         <div className="bg-white rounded-lg border border-[#E5E7EB] p-8 text-center">
           <div className="text-[#6B7280] text-sm">
-            Per-worker playbook overrides — coming soon.<br />
+            Per-worker playbook overrides â€” coming soon.<br />
             Global automation rules are configured in the Playbook section.
           </div>
         </div>
       )}
 
-      {/* ── Logs ──────────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Logs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "logs" && (
         <div className="bg-[#F1F5F9] rounded-lg border border-[#E5E7EB] p-6">
           <div className="text-sm text-[#6B7280] mb-3">
@@ -487,11 +488,11 @@ export function WorkerDetail() {
         </div>
       )}
 
-      {/* ── Chaos ─────────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Chaos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "chaos" && (
         <div className="space-y-4">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-            <h3 className="text-[#111827] mb-4">Chaos Actions — {worker.name}</h3>
+            <h3 className="text-[#111827] mb-4">Chaos Actions â€” {worker.name}</h3>
             <div className="grid grid-cols-2 gap-4">
               {[
                 { key: "ping",     cmd: "ping",           label: "Health Check",    desc: "Verify agent responsiveness",          color: "#2563EB" },
@@ -517,7 +518,7 @@ export function WorkerDetail() {
                     {cmdState[key] === "loading"
                       ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       : null}
-                    {cmdState[key] === "loading" ? "Running…" : "Execute"}
+                    {cmdState[key] === "loading" ? "Runningâ€¦" : "Execute"}
                   </button>
                 </div>
               ))}
@@ -528,3 +529,6 @@ export function WorkerDetail() {
     </div>
   );
 }
+
+
+

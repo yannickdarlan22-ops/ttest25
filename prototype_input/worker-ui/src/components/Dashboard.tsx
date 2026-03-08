@@ -50,6 +50,17 @@ async function sendCommand(command: string, args?: Record<string, string>) {
   } catch { return null; }
 }
 
+async function fetchOllamaLogs(): Promise<Array<{ts:string;level:string;msg:string}>> {
+  try {
+    const r = await fetch(`${AGENT_URL}/ollama/logs`, { signal: AbortSignal.timeout(3000), cache: "no-store" });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return Array.isArray(j?.lines) ? j.lines : [];
+  } catch {
+    return [];
+  }
+}
+
 function fmtUptime(s: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -73,6 +84,7 @@ export function Dashboard({ config, onReset }: Props) {
   const [logs, setLogs]       = useState<LogEntry[]>([]);
   const [cmdPending, setCmdPending] = useState<string | null>(null);
   const [pullModel, setPullModel]   = useState("");
+  const [ollamaLogs, setOllamaLogs] = useState<Array<{ts:string;level:string;msg:string}>>([]);
   const logsEndRef = useRef<HTMLDivElement>(null);
 
   function addLog(level: LogEntry["level"], msg: string) {
@@ -96,6 +108,8 @@ export function Dashboard({ config, onReset }: Props) {
         if (prevOllama === true && !s.ollama_running) addLog("warn", "Ollama arrêté.");
         prevApproved = s.approved;
         prevOllama = s.ollama_running;
+        const ls = await fetchOllamaLogs();
+        setOllamaLogs(ls);
       } else {
         setAgentOk(false);
       }
@@ -199,7 +213,25 @@ export function Dashboard({ config, onReset }: Props) {
           </div>
         )}
 
-        {nav === "ollama" && <div className="text-sm text-[#6B7280]">Utilise la vue d'ensemble pour piloter Ollama.</div>}
+        {nav === "ollama" && (
+          <div className="space-y-4">
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-4">
+              <div className="text-sm font-semibold text-[#111827] mb-2">Serveur Ollama</div>
+              <div className="text-xs text-[#6B7280] mb-3">État: {status?.ollama_running ? "Démarré" : "Arrêté"} · modèles: {status?.ollama_models?.length ?? 0}</div>
+              <div className="flex gap-2">
+                <ActionBtn label="Démarrer" color="green" loading={cmdPending === "ollama_start"} onClick={() => handleCommand("ollama_start")} />
+                <ActionBtn label="Arrêter" color="red" loading={cmdPending === "ollama_stop"} onClick={() => handleCommand("ollama_stop")} />
+                <ActionBtn label="Reconnecter LB" color="indigo" loading={cmdPending === "ping"} onClick={() => handleCommand("ping")} />
+              </div>
+            </div>
+            <div className="bg-[#111827] rounded-xl p-4 font-mono text-xs min-h-[260px]">
+              <div className="text-[#9CA3AF] mb-2">Logs Ollama/Agent (runtime)</div>
+              {(ollamaLogs.length ? ollamaLogs : logs).slice(-60).map((l, i) => (
+                <div key={i} className="text-[#9CA3AF]">[{new Date(l.ts).toLocaleTimeString("fr-FR")}] {l.msg}</div>
+              ))}
+            </div>
+          </div>
+        )}
         {nav === "metrics" && <div className="text-sm text-[#6B7280]">Utilise la vue d'ensemble pour les métriques live.</div>}
         {nav === "logs" && <div className="bg-[#111827] rounded-xl p-5 font-mono text-xs min-h-[300px]">{logs.map((l, i) => <div key={i} className="text-[#9CA3AF]">[{l.ts}] {l.msg}</div>)}<div ref={logsEndRef} /></div>}
         {nav === "settings" && <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl"><button onClick={onReset} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition-colors">Réinitialiser la configuration</button></div>}

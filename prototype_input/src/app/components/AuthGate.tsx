@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
+import { resetAdminPasswordLocal } from "../data/liveApi";
 
 const API = "http://127.0.0.1:8090/api";
 const KEY_SESSION = "lb_admin_session_jwt_v1";
@@ -28,15 +29,28 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<"setup" | "login">("login");
   const [ok, setOk] = useState<boolean>(() => !!localStorage.getItem(KEY_SESSION));
   const [msg, setMsg] = useState(" ");
+  const [resetKey, setResetKey] = useState("NIKA-LOCAL-RESET");
+  const [resetPass, setResetPass] = useState("");
 
   const strength = useMemo(() => scorePassword(pass), [pass]);
 
-  useMemo(() => {
+  useEffect(() => {
     if (ok) return;
     getAdminStatus()
       .then((s) => setMode(s.setup_done ? "login" : "setup"))
       .catch(() => setMsg("LB server indisponible (localhost:8090)"));
   }, [ok]);
+
+  useEffect(() => {
+    const onInvalid = () => {
+      localStorage.removeItem(KEY_SESSION);
+      setOk(false);
+      setMsg("Session expirée. Reconnecte-toi.");
+      setPass("");
+    };
+    window.addEventListener("lb_auth_invalid", onInvalid as EventListener);
+    return () => window.removeEventListener("lb_auth_invalid", onInvalid as EventListener);
+  }, []);
 
   if (ok) return <>{children}</>;
 
@@ -113,6 +127,23 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         >
           {mode === "setup" ? "Créer le compte admin" : "Se connecter"}
         </button>
+
+        <div className="mt-4 pt-3 border-t border-[#E5E7EB]">
+          <div className="text-xs text-[#6B7280] mb-2">Reset local (si mot de passe perdu)</div>
+          <div className="grid grid-cols-1 gap-2">
+            <input className={input} type="password" placeholder="Nouveau mot de passe admin" value={resetPass} onChange={(e)=>setResetPass(e.target.value)} />
+            <input className={input} type="text" placeholder="reset_key local" value={resetKey} onChange={(e)=>setResetKey(e.target.value)} />
+            <button className="w-full px-4 py-2 rounded-lg bg-[#6B7280] text-white hover:bg-[#4B5563]" onClick={async()=>{
+              setMsg(" ");
+              try {
+                await resetAdminPasswordLocal(username.trim(), resetPass, resetKey);
+                setMsg("Mot de passe réinitialisé en local. Connecte-toi avec le nouveau mot de passe.");
+              } catch (e:any) {
+                setMsg(e?.message || "Reset impossible");
+              }
+            }}>Réinitialiser mot de passe (local)</button>
+          </div>
+        </div>
 
         <div className="text-xs text-[#DC2626] mt-3 min-h-[16px]">{msg}</div>
       </div>

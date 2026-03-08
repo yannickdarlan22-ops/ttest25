@@ -1,12 +1,12 @@
-/**
+﻿/**
  * Load Balancer - Backend Server
  * ===============================
- * Sécurité : bcrypt passwords, JWT sessions, worker pre-shared tokens,
+ * SÃ©curitÃ© : bcrypt passwords, JWT sessions, worker pre-shared tokens,
  *            worker identity par MAC+hostname, rate-limiting, CORS restreint,
- *            headers de sécurité Helmet, SQL paramétré (no injection).
+ *            headers de sÃ©curitÃ© Helmet, SQL paramÃ©trÃ© (no injection).
  *
  * Port : 8090 (configurable via LB_PORT)
- * DB   : SQLite via node:sqlite (intégré Node 22+, zéro compilation)
+ * DB   : SQLite via node:sqlite (intÃ©grÃ© Node 22+, zÃ©ro compilation)
  */
 
 "use strict";
@@ -25,12 +25,12 @@ const fs        = require("fs");
 const http      = require("http");
 const dgram     = require("dgram");
 
-// node:sqlite — intégré Node 22+/24, aucune compilation native requise
+// node:sqlite â€” intÃ©grÃ© Node 22+/24, aucune compilation native requise
 const { DatabaseSync } = require("node:sqlite");
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const PORT        = parseInt(process.env.LB_PORT || "8090");
 const UDP_ANNOUNCE_PORT = 8888;  // UDP broadcast port for auto-discovery
@@ -51,9 +51,9 @@ if (fs.existsSync(SECRET_FILE)) {
   fs.writeFileSync(SECRET_FILE, JWT_SECRET, { mode: 0o600 });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BASE DE DONNÉES (node:sqlite — synchrone comme better-sqlite3)
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// BASE DE DONNÃ‰ES (node:sqlite â€” synchrone comme better-sqlite3)
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const db = new DatabaseSync(DB_PATH);
 
@@ -173,7 +173,7 @@ _cfgDefault.run("ram_alert_threshold",    "90");
 _cfgDefault.run("heartbeat_interval_sec", "5");
 _cfgDefault.run("missed_hb_threshold",    "3");
 
-// ─── Config helpers ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Config helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function getConfigBool(key, fallback = true) {
   const row = db.prepare("SELECT value FROM lb_config WHERE key = ?").get(key);
   if (!row) return fallback;
@@ -191,14 +191,14 @@ function getConfigNum(key, fallback = 0) {
 const { c: rulesCount } = db.prepare("SELECT COUNT(*) as c FROM playbook_rules").get();
 if (rulesCount === 0) {
   const ins = db.prepare("INSERT INTO playbook_rules (id, description, symptom, action, validation) VALUES (?, ?, ?, ?, ?)");
-  ins.run("GPU_TEMP_HIGH",    "Reduce GPU layers when temperature exceeds threshold", "GPU temperature > 80°C for 60s",   "Reduce num_gpu_layers by 2",             "GPU temperature < 75°C within 120s");
+  ins.run("GPU_TEMP_HIGH",    "Reduce GPU layers when temperature exceeds threshold", "GPU temperature > 80Â°C for 60s",   "Reduce num_gpu_layers by 2",             "GPU temperature < 75Â°C within 120s");
   ins.run("LATENCY_SPIKE",    "Reduce parallel requests on latency spike",            "p95 latency > 500ms for 90s",       "Reduce num_parallel by 1",               "p95 latency < 400ms within 180s");
   ins.run("MEMORY_PRESSURE",  "Unload least-used model when RAM is low",              "RAM usage > 90% for 120s",          "Unload least-recently-used model",       "RAM usage < 80% within 60s");
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UTILITAIRES SÉCURITÉ
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// UTILITAIRES SÃ‰CURITÃ‰
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function generateRawToken() { return crypto.randomBytes(32).toString("hex"); }
 async function hashSecret(plain)        { return bcrypt.hash(plain, BCRYPT_ROUNDS); }
@@ -206,7 +206,7 @@ async function verifySecret(plain, hash) { return bcrypt.compare(plain, hash); }
 function signJwt(payload) { return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRY }); }
 function verifyJwt(token) { return jwt.verify(token, JWT_SECRET); }
 
-// Worker ID derivation — MUST match worker-agent/agent.js deriveWorkerId()
+// Worker ID derivation â€” MUST match worker-agent/agent.js deriveWorkerId()
 // Formula: SHA256(mac:hostname:rawToken).slice(0,32)
 function makeWorkerId(mac, hostname, rawToken) {
   return crypto.createHash("sha256").update(`${mac}:${hostname}:${rawToken}`).digest("hex").slice(0, 32);
@@ -227,9 +227,9 @@ function createAlert(level, workerId, workerName, ruleId, message) {
     .run(alertId(), level, workerId, workerName, ruleId, message);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // DISPATCH
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function scoreWorker(w) {
   const lat  = Math.max(0, 100 - (w.latency_p50 || 50));
@@ -260,15 +260,15 @@ function selectBestWorker(model) {
   return workers.reduce((best, w) => scoreWorker(w) > scoreWorker(best) ? w : best);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // MIDDLEWARE AUTH
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function requireAdmin(req, reply) {
   const auth = req.headers["authorization"] || "";
-  if (!auth.startsWith("Bearer ")) return reply.code(401).send({ error: "Non authentifié" });
+  if (!auth.startsWith("Bearer ")) return reply.code(401).send({ error: "Non authentifiÃ©" });
   try { req.admin = verifyJwt(auth.slice(7)); }
-  catch { return reply.code(401).send({ error: "Token invalide ou expiré" }); }
+  catch { return reply.code(401).send({ error: "Token invalide ou expirÃ©" }); }
 }
 
 async function requireWorkerToken(req, reply) {
@@ -282,17 +282,17 @@ async function requireWorkerToken(req, reply) {
       return;
     }
   }
-  return reply.code(401).send({ error: "Token worker refusé" });
+  return reply.code(401).send({ error: "Token worker refusÃ©" });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // FASTIFY
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const app = Fastify({ logger: false });
 
 app.register(cors, {
-  origin: true,   // serveur local uniquement — autorise toutes les origins
+  origin: true,   // serveur local uniquement â€” autorise toutes les origins
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Worker-Token", "X-Worker-Id", "X-Worker-Version"],
 });
@@ -300,9 +300,9 @@ app.register(cors, {
 app.register(helmet, { contentSecurityPolicy: false });
 app.register(rateLimit, { global: true, max: 200, timeWindow: "1 minute" });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // ADMIN AUTH
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/admin/status", async () => {
   const admin = db.prepare("SELECT id FROM admin WHERE id = 1").get();
@@ -313,7 +313,7 @@ app.post("/api/admin/setup", {
   config: { rateLimit: { max: 5, timeWindow: "15 minutes" } },
 }, async (req, reply) => {
   const exists = db.prepare("SELECT id FROM admin WHERE id = 1").get();
-  if (exists) return reply.code(409).send({ error: "Compte admin déjà créé" });
+  if (exists) return reply.code(409).send({ error: "Compte admin dÃ©jÃ  crÃ©Ã©" });
 
   const { username, password } = req.body || {};
   if (!username || username.trim().length < 3) return reply.code(400).send({ error: "Nom d'utilisateur invalide (min 3 chars)" });
@@ -331,7 +331,7 @@ app.post("/api/admin/login", {
 }, async (req, reply) => {
   const { username, password } = req.body || {};
   const admin = db.prepare("SELECT * FROM admin WHERE id = 1").get();
-  if (!admin) return reply.code(404).send({ error: "Aucun compte admin configuré" });
+  if (!admin) return reply.code(404).send({ error: "Aucun compte admin configurÃ©" });
   if (username.trim() !== admin.username) return reply.code(401).send({ error: "Identifiants incorrects" });
 
   const ok = await verifySecret(password, admin.pass_hash);
@@ -356,14 +356,35 @@ app.post("/api/admin/change-password", {
   return { ok: true };
 });
 
+
+
+app.post("/api/admin/reset-password-local", {
+  config: { rateLimit: { max: 3, timeWindow: "15 minutes" } },
+}, async (req, reply) => {
+  const { username, new_password, reset_key } = req.body || {};
+  const allowedIp = ["127.0.0.1", "::1"].includes(req.ip || "");
+  if (!allowedIp) return reply.code(403).send({ error: "Reset autorisÃ© uniquement en local" });
+
+  const expected = process.env.LB_RESET_KEY || "NIKA-LOCAL-RESET";
+  if (!reset_key || reset_key !== expected) return reply.code(401).send({ error: "reset_key invalide" });
+
+  const admin = db.prepare("SELECT * FROM admin WHERE id = 1").get();
+  if (!admin) return reply.code(404).send({ error: "Aucun compte admin configurÃ©" });
+  if (!username || username.trim() !== admin.username) return reply.code(400).send({ error: "Username invalide" });
+  if (!new_password || new_password.length < 8) return reply.code(400).send({ error: "Mot de passe trop court" });
+
+  db.prepare("UPDATE admin SET pass_hash = ? WHERE id = 1").run(await hashSecret(new_password));
+  return { ok: true };
+});
+
 app.get("/api/admin/me", { preHandler: requireAdmin }, async () => {
   const admin = db.prepare("SELECT username, created_at FROM admin WHERE id = 1").get();
   return { username: admin.username, created_at: new Date(admin.created_at * 1000).toISOString() };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // WORKER TOKENS
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/tokens", { preHandler: requireAdmin }, async () => {
   const tokens = db.prepare("SELECT id, label, token_hint, created_at, revoked FROM worker_tokens ORDER BY created_at DESC").all();
@@ -384,12 +405,12 @@ app.post("/api/tokens", { preHandler: requireAdmin }, async (req, reply) => {
 
   db.prepare("INSERT INTO worker_tokens (id, label, token_hash, token_hint) VALUES (?, ?, ?, ?)").run(id, label.trim(), hash, hint);
 
-  // ── Connection string — encode URL + token into a single copy-paste string ──
+  // â”€â”€ Connection string â€” encode URL + token into a single copy-paste string â”€â”€
   // The worker pastes this once; no address entry needed.
   const lbUrl = getLanUrl();
   const connection_string = "AFC-" + Buffer.from(JSON.stringify({ url: lbUrl, token: raw })).toString("base64");
 
-  return { id, label: label.trim(), raw_token: raw, hint: hint + "…", connection_string };
+  return { id, label: label.trim(), raw_token: raw, hint: hint + "â€¦", connection_string };
 });
 
 app.delete("/api/tokens/:id", { preHandler: requireAdmin }, async (req, reply) => {
@@ -398,17 +419,25 @@ app.delete("/api/tokens/:id", { preHandler: requireAdmin }, async (req, reply) =
 
   db.prepare("UPDATE worker_tokens SET revoked = 1 WHERE id = ?").run(req.params.id);
   db.prepare("UPDATE workers SET status = 'ejected' WHERE token_id = ?").run(req.params.id);
-  createAlert("warning", null, null, "TOKEN_REVOKED", `Token "${t.label}" révoqué`);
+  createAlert("warning", null, null, "TOKEN_REVOKED", `Token "${t.label}" rÃ©voquÃ©`);
   return { ok: true };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // WORKERS
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/workers", { preHandler: requireAdmin }, async () => {
   const now = Date.now();
-  return db.prepare("SELECT * FROM workers ORDER BY registered_at DESC").all().map(w => ({
+  const rows = db.prepare("SELECT * FROM workers ORDER BY last_seen DESC").all();
+  const byIdentity = new Map();
+
+  for (const w of rows) {
+    const key = `${(w.hostname || '').toLowerCase()}|${(w.mac_address || '').toLowerCase()}`;
+    if (!byIdentity.has(key)) byIdentity.set(key, w);
+  }
+
+  return Array.from(byIdentity.values()).map(w => ({
     ...w,
     ollama_models: JSON.parse(w.ollama_models || "[]"),
     online: (now - w.last_seen * 1000) < WORKER_OFFLINE_AFTER_MS,
@@ -426,21 +455,36 @@ app.post("/api/register", { preHandler: requireWorkerToken }, async (req, reply)
   if (!mac || !hostname) return reply.code(400).send({ error: "mac et hostname requis" });
 
   const rawToken = req.headers["x-worker-token"];
-  const workerId = makeWorkerId(mac, hostname, rawToken);
+  const workerId = clientId || makeWorkerId(mac, hostname, rawToken);
   const existing = db.prepare("SELECT * FROM workers WHERE id = ?").get(workerId);
+  const existingIdentity = db.prepare("SELECT * FROM workers WHERE lower(hostname)=lower(?) AND lower(mac_address)=lower(?) ORDER BY last_seen DESC LIMIT 1").get(hostname, mac);
   const now      = Math.floor(Date.now() / 1000);
-  const ip       = req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown";
+  const ipBody   = req.body?.ip_address;
+  const ip       = ipBody || req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown";
 
-  if (existing) {
+  if (existing || existingIdentity) {
+    const target = existing || existingIdentity;
+    const targetId = target.id;
     db.prepare(`
       UPDATE workers SET
-        ip_address = ?, platform = ?, arch = ?, agent_version = ?,
+        ip_address = ?, mac_address = ?, hostname = ?, name = ?,
+        platform = ?, arch = ?, agent_version = ?,
         last_seen = ?, token_id = ?
       WHERE id = ?
-    `).run(ip, platform || existing.platform, arch || existing.arch,
-           version || existing.agent_version, now, req.tokenId, workerId);
+    `).run(
+      ip,
+      mac || target.mac_address,
+      hostname || target.hostname,
+      hostname || target.name,
+      platform || target.platform,
+      arch || target.arch,
+      version || target.agent_version,
+      now,
+      req.tokenId,
+      targetId
+    );
 
-    return { id: workerId, status: existing.status, reconnected: true };
+    return { id: targetId, status: target.status, reconnected: true };
   }
 
   db.prepare(`
@@ -463,6 +507,7 @@ app.post("/api/heartbeat", { preHandler: requireWorkerToken }, async (req, reply
     gpu_temp, gpu_usage, gpu_vram_used, gpu_vram_total,
     ollama_running, ollama_models,
     active_inferences, tokens_per_sec, latency_p50,
+    ip_address, mac, hostname,
   } = req.body || {};
 
   if (!worker_id) return reply.code(400).send({ error: "worker_id requis" });
@@ -477,6 +522,7 @@ app.post("/api/heartbeat", { preHandler: requireWorkerToken }, async (req, reply
       gpu_temp = ?, gpu_usage = ?, gpu_vram_used = ?, gpu_vram_total = ?,
       ollama_running = ?, ollama_models = ?,
       active_inferences = ?, tokens_per_sec = ?, latency_p50 = ?,
+      ip_address = ?, mac_address = ?, hostname = ?, name = ?,
       last_seen = ?
     WHERE id = ?
   `).run(
@@ -493,6 +539,10 @@ app.post("/api/heartbeat", { preHandler: requireWorkerToken }, async (req, reply
     active_inferences ?? worker.active_inferences,
     tokens_per_sec ?? worker.tokens_per_sec,
     latency_p50 ?? worker.latency_p50,
+    ip_address || worker.ip_address,
+    mac || worker.mac_address,
+    hostname || worker.hostname,
+    hostname || worker.name,
     now,
     worker_id
   );
@@ -501,7 +551,7 @@ app.post("/api/heartbeat", { preHandler: requireWorkerToken }, async (req, reply
   const gpuThresh = getConfigNum("gpu_temp_threshold",  85);
   const ramThresh = getConfigNum("ram_alert_threshold", 90);
   if ((cpu_usage ?? 0) > cpuThresh) createAlert("warning",  worker_id, worker.name, "CPU_HIGH",         `CPU critique sur "${worker.name}": ${(cpu_usage).toFixed(0)}% (seuil ${cpuThresh}%)`);
-  if ((gpu_temp  ?? 0) > gpuThresh) createAlert("critical", worker_id, worker.name, "GPU_TEMP_CRITICAL", `Temp GPU critique sur "${worker.name}": ${(gpu_temp).toFixed(0)}°C (seuil ${gpuThresh}°C)`);
+  if ((gpu_temp  ?? 0) > gpuThresh) createAlert("critical", worker_id, worker.name, "GPU_TEMP_CRITICAL", `Temp GPU critique sur "${worker.name}": ${(gpu_temp).toFixed(0)}Â°C (seuil ${gpuThresh}Â°C)`);
   if ((ram_pct   ?? 0) > ramThresh) createAlert("warning",  worker_id, worker.name, "RAM_HIGH",          `RAM critique sur "${worker.name}": ${(ram_pct).toFixed(0)}% (seuil ${ramThresh}%)`);
 
   return { ok: true, status: worker.status, approved: worker.status === "approved" };
@@ -511,7 +561,7 @@ app.post("/api/workers/:id/approve", { preHandler: requireAdmin }, async (req, r
   const w = db.prepare("SELECT * FROM workers WHERE id = ?").get(req.params.id);
   if (!w) return reply.code(404).send({ error: "Worker introuvable" });
   db.prepare("UPDATE workers SET status = 'approved' WHERE id = ?").run(req.params.id);
-  createAlert("info", w.id, w.name, "WORKER_APPROVED", `Worker "${w.name}" approuvé`);
+  createAlert("info", w.id, w.name, "WORKER_APPROVED", `Worker "${w.name}" approuvÃ©`);
   return { ok: true };
 });
 
@@ -526,7 +576,7 @@ app.post("/api/workers/:id/eject", { preHandler: requireAdmin }, async (req, rep
   const w = db.prepare("SELECT * FROM workers WHERE id = ?").get(req.params.id);
   if (!w) return reply.code(404).send({ error: "Worker introuvable" });
   db.prepare("UPDATE workers SET status = 'ejected' WHERE id = ?").run(req.params.id);
-  createAlert("warning", w.id, w.name, "WORKER_EJECTED", `Worker "${w.name}" éjecté`);
+  createAlert("warning", w.id, w.name, "WORKER_EJECTED", `Worker "${w.name}" Ã©jectÃ©`);
   return { ok: true };
 });
 
@@ -534,14 +584,14 @@ app.post("/api/workers/:id/command", { preHandler: requireAdmin }, async (req, r
   const w = db.prepare("SELECT * FROM workers WHERE id = ?").get(req.params.id);
   if (!w) return reply.code(404).send({ error: "Worker introuvable" });
   const { command, args } = req.body || {};
-  const allowed = ["ollama_start", "ollama_stop", "model_pull", "model_unload", "ping", "restart_agent", "network_throttle", "simulate_load"];
-  if (!allowed.includes(command)) return reply.code(400).send({ error: "Commande non autorisée" });
+  const allowed = ["ollama_start", "ollama_stop", "model_pull", "model_unload", "set_params", "ping", "restart_agent", "network_throttle", "simulate_load"];
+  if (!allowed.includes(command)) return reply.code(400).send({ error: "Commande non autorisÃ©e" });
   return callWorker(w, "/command", { command, args });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // QUEUES
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/queues", { preHandler: requireAdmin }, async () => {
   const now      = Math.floor(Date.now() / 1000);
@@ -574,9 +624,9 @@ app.get("/api/queues", { preHandler: requireAdmin }, async () => {
   };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // ALERTES
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/alerts", { preHandler: requireAdmin }, async (req) => {
   const limit = parseInt(req.query?.limit || "50");
@@ -594,9 +644,9 @@ app.post("/api/alerts/:id/resolve", { preHandler: requireAdmin }, async (req) =>
   return { ok: true };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // API USERS
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/users", { preHandler: requireAdmin }, async () => {
   return db.prepare("SELECT id, username, tier, api_key_hint, credits_used, daily_limit, requests_today, last_request, created_at FROM api_users ORDER BY created_at DESC").all();
@@ -609,7 +659,7 @@ app.post("/api/users", { preHandler: requireAdmin }, async (req, reply) => {
 
   const raw   = generateRawToken();
   const hash  = await hashSecret(raw);
-  const hint  = raw.slice(0, 8) + "…";
+  const hint  = raw.slice(0, 8) + "â€¦";
   const id    = `user_${uuidv4().slice(0, 8)}`;
   const limit = credits || { vip: 500_000, premium: 50_000, free: 5_000 }[tier];
 
@@ -624,9 +674,9 @@ app.put("/api/users/:id/credits", { preHandler: requireAdmin }, async (req, repl
   return { ok: true };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // PLAYBOOK
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/playbook/rules", { preHandler: requireAdmin }, async () => {
   return db.prepare("SELECT * FROM playbook_rules ORDER BY id").all().map(r => ({
@@ -638,15 +688,15 @@ app.get("/api/playbook/rules", { preHandler: requireAdmin }, async () => {
 
 app.put("/api/playbook/rules/:id", { preHandler: requireAdmin }, async (req, reply) => {
   const r = db.prepare("SELECT id FROM playbook_rules WHERE id = ?").get(req.params.id);
-  if (!r) return reply.code(404).send({ error: "Règle introuvable" });
+  if (!r) return reply.code(404).send({ error: "RÃ¨gle introuvable" });
   const { enabled } = req.body || {};
   db.prepare("UPDATE playbook_rules SET enabled = ? WHERE id = ?").run(enabled ? 1 : 0, req.params.id);
   return { ok: true };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // LB CONFIG (routing rules, etc.)
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/config", { preHandler: requireAdmin }, async () => {
   return {
@@ -678,15 +728,15 @@ app.put("/api/config", { preHandler: requireAdmin }, async (req) => {
   return { ok: true };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ENDPOINT INFERENCE — /v1/chat/completions
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ENDPOINT INFERENCE â€” /v1/chat/completions
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.post("/v1/chat/completions", async (req, reply) => {
   const apiKey = (req.headers["authorization"] || "").replace("Bearer ", "");
   let user = null;
   if (apiKey) {
-    const candidates = db.prepare("SELECT * FROM api_users WHERE api_key_hint = ?").all(apiKey.slice(0, 8) + "…");
+    const candidates = db.prepare("SELECT * FROM api_users WHERE api_key_hint = ?").all(apiKey.slice(0, 8) + "â€¦");
     for (const u of candidates) {
       if (await verifySecret(apiKey, u.api_key_hash)) { user = u; break; }
     }
@@ -713,14 +763,14 @@ app.post("/v1/chat/completions", async (req, reply) => {
   } catch (err) {
     db.prepare("UPDATE inference_requests SET status = 'error', finished_at = unixepoch(), error = ? WHERE id = ?").run(err.message, reqId);
     db.prepare("UPDATE workers SET active_inferences = MAX(0, active_inferences - 1) WHERE id = ?").run(worker.id);
-    createAlert("warning", worker.id, worker.name, "INFER_FAILED", `Échec inférence "${worker.name}": ${err.message}`);
-    return reply.code(502).send({ error: "Échec worker", detail: err.message });
+    createAlert("warning", worker.id, worker.name, "INFER_FAILED", `Ã‰chec infÃ©rence "${worker.name}": ${err.message}`);
+    return reply.code(502).send({ error: "Ã‰chec worker", detail: err.message });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // HEALTH
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/health", async () => {
   const admin   = db.prepare("SELECT id FROM admin WHERE id = 1").get();
@@ -728,9 +778,9 @@ app.get("/api/health", async () => {
   return { ok: true, setup_done: !!admin, approved_workers: workers.c, uptime: process.uptime() };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // STATS
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.get("/api/stats", { preHandler: requireAdmin }, async () => {
   const now        = Math.floor(Date.now() / 1000);
@@ -764,9 +814,9 @@ app.get("/api/stats", { preHandler: requireAdmin }, async () => {
   };
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// APPEL HTTP → WORKER
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// APPEL HTTP â†’ WORKER
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function callWorker(worker, endpoint, body, timeoutMs = 30_000) {
   return new Promise((resolve, reject) => {
@@ -783,16 +833,16 @@ function callWorker(worker, endpoint, body, timeoutMs = 30_000) {
       res.on("data", c => data += c);
       res.on("end", () => { try { resolve(JSON.parse(data)); } catch { resolve({ raw: data }); } });
     });
-    req.on("timeout", () => { req.destroy(); reject(new Error(`Worker timeout après ${timeoutMs}ms`)); });
+    req.on("timeout", () => { req.destroy(); reject(new Error(`Worker timeout aprÃ¨s ${timeoutMs}ms`)); });
     req.on("error", reject);
     req.write(payload);
     req.end();
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // WATCHDOG
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 setInterval(() => {
   const threshold = Math.floor(Date.now() / 1000) - Math.floor(WORKER_OFFLINE_AFTER_MS / 1000);
@@ -800,21 +850,21 @@ setInterval(() => {
   for (const w of stale) createAlert("warning", w.id, w.name, "WORKER_OFFLINE", `Worker "${w.name}" hors ligne`);
 }, 15_000);
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DÉMARRAGE
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// DÃ‰MARRAGE
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.listen({ port: PORT, host: "0.0.0.0" }, (err) => {
   if (err) { console.error("Erreur:", err); process.exit(1); }
   const admin = db.prepare("SELECT username FROM admin WHERE id = 1").get();
-  console.log(`\n╔══════════════════════════════════════════════╗`);
-  console.log(`║  Load Balancer Server  — port ${PORT}          ║`);
-  console.log(`╠══════════════════════════════════════════════╣`);
-  console.log(`║  DB    : ${DB_PATH.padEnd(36)}║`);
-  console.log(`║  Admin : ${(admin ? admin.username : "NON CONFIGURÉ — ouvrir l'UI").padEnd(36)}║`);
-  console.log(`╚══════════════════════════════════════════════╝\n`);
+  console.log(`\nâ•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—`);
+  console.log(`â•‘  Load Balancer Server  â€” port ${PORT}          â•‘`);
+  console.log(`â• â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•£`);
+  console.log(`â•‘  DB    : ${DB_PATH.padEnd(36)}â•‘`);
+  console.log(`â•‘  Admin : ${(admin ? admin.username : "NON CONFIGURÃ‰ â€” ouvrir l'UI").padEnd(36)}â•‘`);
+  console.log(`â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•\n`);
 
-  // ── UDP Auto-Discovery Broadcast ─────────────────────────────────────────
+  // â”€â”€ UDP Auto-Discovery Broadcast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Broadcast {type:'lb_announce', url:'http://LOCAL_IP:PORT'} every 3 seconds
   // so worker-agents can auto-detect the LB without manual configuration.
   startUdpBroadcast(PORT);
@@ -843,7 +893,7 @@ function startUdpBroadcast(port) {
   const sock = dgram.createSocket("udp4");
   sock.bind(() => {
     sock.setBroadcast(true);
-    // Diffuser TOUTES les IPs — le worker testera chacune et utilisera la première qui répond
+    // Diffuser TOUTES les IPs â€” le worker testera chacune et utilisera la premiÃ¨re qui rÃ©pond
     const urls = getAllLocalIps().map(ip => `http://${ip}:${port}`);
     if (urls.length === 0) urls.push(`http://127.0.0.1:${port}`);
     const msg = Buffer.from(JSON.stringify({ type: "lb_announce", urls }));
@@ -852,7 +902,9 @@ function startUdpBroadcast(port) {
     };
     send();
     setInterval(send, 3_000);
-    console.log(`[UDP] Broadcast auto-discovery actif (${urls.length} IP) → ${urls.join(", ")}`);
+    console.log(`[UDP] Broadcast auto-discovery actif (${urls.length} IP) â†’ ${urls.join(", ")}`);
   });
   sock.on("error", (e) => console.error("[UDP] Erreur broadcast:", e.message));
 }
+
+

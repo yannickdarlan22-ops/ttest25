@@ -1,5 +1,5 @@
 ﻿import { motion } from "motion/react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Cpu, HardDrive, Activity, AlertTriangle, Layers, Thermometer, Zap } from "lucide-react";
 import { cn } from "./ui/utils";
 
@@ -29,6 +29,8 @@ interface WorkerCardProps {
     profile: "balanced" | "performance" | "economy" | "maintenance";
     lastHeartbeat: string;
     _rawStatus?: string;
+    ip_address?: string;
+    mac_address?: string;
   };
   onApprove?: (id: string) => void;
   onReject?: (id: string) => void;
@@ -50,6 +52,7 @@ const platformConfig = {
 };
 
 export function WorkerCard({ worker, onApprove, onReject, onEject }: WorkerCardProps) {
+  const navigate = useNavigate();
   const status = statusConfig[worker.status];
   const platform = platformConfig[worker.platform];
 
@@ -60,11 +63,11 @@ export function WorkerCard({ worker, onApprove, onReject, onEject }: WorkerCardP
   };
 
   return (
-    <motion.div whileHover={{ scale: 1.01 }} transition={{ duration: 0.2 }} className="bg-white rounded-lg border border-[#E5E7EB] p-4 space-y-3">
+    <motion.div whileHover={{ scale: 1.01 }} transition={{ duration: 0.2 }} className="bg-white rounded-lg border border-[#E5E7EB] p-4 space-y-3 cursor-pointer overflow-hidden" onClick={() => navigate(`/worker/${worker.id}`)}>
       <div className="flex items-start justify-between">
         <div>
-          <h3 className="font-semibold text-[#111827] flex items-center gap-2"><span>{platform.emoji}</span>{worker.name}</h3>
-          <p className="text-xs text-[#6B7280] mt-1">{platform.label} • {worker.networkType.toUpperCase()} • {worker.workerType}</p>
+          <h3 className="font-semibold text-[#111827] flex items-center gap-2 min-w-0"><span className="shrink-0">{platform.emoji}</span><span className="truncate">{worker.name}</span></h3>
+          <p className="text-xs text-[#6B7280] mt-1 truncate">{platform.label} • {worker.networkType.toUpperCase()} • {worker.workerType}</p>
         </div>
         <span className={cn("px-2 py-1 text-xs rounded font-medium", status.bg, status.color)}>{status.label}</span>
       </div>
@@ -90,16 +93,16 @@ export function WorkerCard({ worker, onApprove, onReject, onEject }: WorkerCardP
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB]">
-        <div className="flex items-center gap-2">
-          <span className={cn("px-2 py-0.5 text-xs rounded", worker.profile === "performance" ? "bg-[#16A34A]/20 text-[#16A34A]" : worker.profile === "economy" ? "bg-[#D97706]/20 text-[#D97706]" : worker.profile === "maintenance" ? "bg-[#DC2626]/20 text-[#DC2626]" : "bg-[#0EA5E9]/20 text-[#0EA5E9]")}>{worker.profile.toUpperCase()}</span>
-          <span className="text-xs text-[#6B7280]">{worker.lastHeartbeat}</span>
+      <div className="pt-3 border-t border-[#E5E7EB] space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className={cn("px-2 py-0.5 text-xs rounded shrink-0", worker.profile === "performance" ? "bg-[#16A34A]/20 text-[#16A34A]" : worker.profile === "economy" ? "bg-[#D97706]/20 text-[#D97706]" : worker.profile === "maintenance" ? "bg-[#DC2626]/20 text-[#DC2626]" : "bg-[#0EA5E9]/20 text-[#0EA5E9]")}>{worker.profile.toUpperCase()}</span>
+          <span className="text-xs text-[#6B7280] truncate">{worker.lastHeartbeat}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => onApprove?.(worker.id)} className="px-2 py-1 text-xs rounded bg-[#00C853] text-[#111827]">Approve</button>
-          <button onClick={() => onReject?.(worker.id)} className="px-2 py-1 text-xs rounded bg-[#FFB300] text-[#111827]">Reject</button>
-          <button onClick={() => onEject?.(worker.id)} className="px-2 py-1 text-xs rounded bg-[#FF3D00] text-white">Eject</button>
-          <Link to={`/worker/${worker.id}`} className="px-3 py-1.5 text-xs bg-[#2563EB] text-white rounded hover:bg-[#1D4ED8] transition-colors">Details →</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={(e) => { e.stopPropagation(); onApprove?.(worker.id); }} className="px-2 py-1 text-xs rounded bg-[#00C853] text-[#111827]">Approve</button>
+          <button onClick={(e) => { e.stopPropagation(); onReject?.(worker.id); }} className="px-2 py-1 text-xs rounded bg-[#FFB300] text-[#111827]">Reject</button>
+          <button onClick={(e) => { e.stopPropagation(); onEject?.(worker.id); }} className="px-2 py-1 text-xs rounded bg-[#FF3D00] text-white">Eject</button>
+          <Link to={`/worker/${worker.id}`} onClick={(e)=>e.stopPropagation()} className="px-3 py-1.5 text-xs bg-[#2563EB] text-white rounded hover:bg-[#1D4ED8] transition-colors">Details →</Link>
         </div>
       </div>
     </motion.div>

@@ -1,5 +1,9 @@
 ﻿const API = "http://127.0.0.1:8090/api";
 const KEY_SESSION = "lb_admin_session_jwt_v1";
+
+type ApiState = "ok" | "auth" | "down";
+let _apiState: ApiState = "ok";
+export function getApiStateSnapshot(): ApiState { return _apiState; }
 export class ApiError extends Error {
   status: number;
   data: any;
@@ -58,9 +62,24 @@ function authHeaders() {
 }
 
 async function getJson(url: string) {
-  const r = await fetch(url, { headers: { ...authHeaders() } });
-  if (!r.ok) throw new Error(String(r.status));
-  return r.json();
+  try {
+    const r = await fetch(url, { headers: { ...authHeaders() } });
+    if (!r.ok) {
+      if (r.status === 401 || r.status === 403) {
+        _apiState = "auth";
+        localStorage.removeItem(KEY_SESSION);
+        window.dispatchEvent(new Event("lb_auth_invalid"));
+      } else {
+        _apiState = "down";
+      }
+      throw new ApiError(r.status, `HTTP ${r.status}`);
+    }
+    _apiState = "ok";
+    return r.json();
+  } catch (e) {
+    if (_apiState !== "auth") _apiState = "down";
+    throw e;
+  }
 }
 
 function normalizeStats(s: any) {
@@ -102,8 +121,8 @@ function normalizeWorker(w: any) {
     id: w.id,
     name: w.name || w.hostname || w.id,
     platform: (w.platform || "windows").toLowerCase().includes("win") ? "windows" : (w.platform || "").toLowerCase().includes("linux") ? "linux" : "mac",
-    networkType: "wan",
-    workerType: "secondary",
+    networkType: ((w.network_type || w.networkType || "wan") + "").toLowerCase() === "lan" ? "lan" : "wan",
+    workerType: ((w.worker_type || w.workerType || "secondary") + "").toLowerCase() === "primary" ? "primary" : "secondary",
     status: normalizeStatus(w.status),
     cpu: Math.round(cpu),
     ram: Math.round(ram),
@@ -123,8 +142,13 @@ function normalizeWorker(w: any) {
     profile: "balanced",
     lastHeartbeat: String(w.last_seen || "n/a"),
     _rawStatus: w.status,
+    _stableOnline: !!w.online || ((Date.now()/1000 - Number(w.last_seen||0)) < 8),
     _ollamaPath: w.ollama_path,
-    _ollamaRunning: w.ollama_running,
+    _ollamaRunning: !!w.ollama_running,
+    last_seen_ts: Number(w.last_seen || 0),
+    ollamaRunning: !!w.ollama_running,
+    ip_address: w.ip_address || w.ip || w.last_ip || "N/A",
+    mac_address: w.mac_address || w.mac || "N/A",
   };
 }
 
@@ -207,7 +231,7 @@ export async function getAdminMe() {
 }
 
 export async function changeAdminPassword(currentPassword: string, newPassword: string) {
-  return post(`${API}/admin/change-password`, { currentPassword, newPassword });
+  return post(`${API}/admin/change-password`, { current_password: currentPassword, new_password: newPassword });
 }
 
 export async function getTokens() {
@@ -256,4 +280,12 @@ export async function getPlaybookRules() {
 
 
 
+
+
+
+
+
+export async function resetAdminPasswordLocal(username: string, newPassword: string, resetKey: string) {
+  return post(`${API}/admin/reset-password-local`, { username, new_password: newPassword, reset_key: resetKey });
+}
 

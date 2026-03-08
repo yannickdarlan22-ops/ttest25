@@ -1,49 +1,44 @@
-use tauri::Manager;
-use tauri_plugin_shell::ShellExt;
-use tauri_plugin_shell::process::CommandChild;
-use std::sync::{Arc, Mutex};
+﻿use std::path::PathBuf;
+use std::process::Command;
 
-pub struct WorkerAgent(pub Arc<Mutex<Option<CommandChild>>>);
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+fn find_sidecar(base: &PathBuf) -> Option<PathBuf> {
+    for name in ["worker-agent.exe", "worker-agent-x86_64-pc-windows-msvc.exe"] {
+        let p = base.join(name);
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+fn spawn_hidden(path: &PathBuf) {
+    let mut cmd = Command::new(path);
+    cmd.current_dir(path.parent().unwrap_or(path.as_path()));
+
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let _ = cmd.spawn();
+}
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
-        .setup(|app| {
-            // Tuer tout process worker-agent.exe zombie éventuel
-            let _ = std::process::Command::new("taskkill")
-                .args(["/F", "/IM", "worker-agent.exe"])
-                .output();
-            std::thread::sleep(std::time::Duration::from_millis(600));
+        .setup(|_app| {
+            let _ = Command::new("taskkill").args(["/F", "/IM", "worker-agent.exe"]).output();
+            std::thread::sleep(std::time::Duration::from_millis(500));
 
-            match app.shell().sidecar("worker-agent") {
-                Ok(sidecar) => {
-                    match sidecar.spawn() {
-                        Ok((_rx, child)) => {
-                            app.manage(WorkerAgent(Arc::new(Mutex::new(Some(child)))));
-                        }
-                        Err(e) => {
-                            eprintln!("[worker-agent] Erreur spawn: {e}");
-                            app.manage(WorkerAgent(Arc::new(Mutex::new(None))));
-                        }
-                    }
-                }
-                Err(e) => {
-                    eprintln!("[worker-agent] Sidecar introuvable: {e}");
-                    app.manage(WorkerAgent(Arc::new(Mutex::new(None))));
-                }
+            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            let dir = exe.parent().ok_or("exe parent introuvable")?.to_path_buf();
+            if let Some(sidecar) = find_sidecar(&dir) {
+                spawn_hidden(&sidecar);
             }
             Ok(())
-        })
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Destroyed = event {
-                let arc = window.state::<WorkerAgent>().0.clone();
-                if let Ok(mut guard) = arc.lock() {
-                    let maybe_child: Option<CommandChild> = guard.take();
-                    if let Some(child) = maybe_child {
-                        let _ = child.kill();
-                    }
-                };
-            }
         })
         .run(tauri::generate_context!())
         .expect("error while running worker-agent UI");

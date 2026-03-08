@@ -1,15 +1,15 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
- * Worker Agent â€” AI Fleet Control v1.0.0
+ * Worker Agent Ã¢â‚¬â€ AI Fleet Control v1.0.0
  *
- * UX: banner colorÃ©, vÃ©rifications systÃ¨me au dÃ©marrage (Ollama installÃ©,
- *     Ollama serve actif avec auto-dÃ©marrage, connexion LB), status live.
+ * UX: banner colorÃƒÂ©, vÃƒÂ©rifications systÃƒÂ¨me au dÃƒÂ©marrage (Ollama installÃƒÂ©,
+ *     Ollama serve actif avec auto-dÃƒÂ©marrage, connexion LB), status live.
  *
- * SÃ©curitÃ© :
- *  - Token 64-char hex envoyÃ© dans X-Worker-Token Ã  chaque requÃªte LB
- *  - Worker ID dÃ©terministe : SHA256(mac:hostname:token).slice(0,32)
- *  - Config stockÃ©e dans ~/.lb-worker/config.json (mode 0o600)
- *  - /infer et /command â€” accessible depuis le rÃ©seau LAN (LB â†’ worker)
+ * SÃƒÂ©curitÃƒÂ© :
+ *  - Token 64-char hex envoyÃƒÂ© dans X-Worker-Token ÃƒÂ  chaque requÃƒÂªte LB
+ *  - Worker ID dÃƒÂ©terministe : SHA256(mac:hostname:token).slice(0,32)
+ *  - Config stockÃƒÂ©e dans ~/.lb-worker/config.json (mode 0o600)
+ *  - /infer et /command Ã¢â‚¬â€ accessible depuis le rÃƒÂ©seau LAN (LB Ã¢â€ â€™ worker)
  */
 
 'use strict';
@@ -27,22 +27,22 @@ const { promisify } = require('util');
 
 const execAsync = promisify(exec);
 
-// â”€â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Constants Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 const AGENT_VERSION     = '1.0.0';
 const INFER_PORT        = 8091;
-const HEARTBEAT_MS      = 5_000;
+const HEARTBEAT_MS      = 1_000;
 const REGISTER_RETRY_MS = 10_000;
 const OLLAMA_HOST       = '127.0.0.1';
 const OLLAMA_PORT       = 11434;
-const UDP_ANNOUNCE_PORT = 8888;  // mÃªme port que lb-server
+const UDP_ANNOUNCE_PORT = 8888;  // mÃƒÂªme port que lb-server
 const CONFIG_DIR        = path.join(os.homedir(), '.lb-worker');
 const CONFIG_FILE       = path.join(CONFIG_DIR, 'config.json');
 
-// â”€â”€â”€ UDP Discovery State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-let discoveredLbUrl = null;  // URL reÃ§ue via UDP broadcast du LB
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ UDP Discovery State Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+let discoveredLbUrl = null;  // URL reÃƒÂ§ue via UDP broadcast du LB
 
-// â”€â”€â”€ ANSI Colors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// DÃ©sactivÃ©s si la sortie n'est pas un terminal (redirection vers fichier, etc.)
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ ANSI Colors Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// DÃƒÂ©sactivÃƒÂ©s si la sortie n'est pas un terminal (redirection vers fichier, etc.)
 const isTTY = Boolean(process.stdout.isTTY);
 const _C = {
   reset  : '\x1b[0m',
@@ -58,8 +58,14 @@ const _C = {
 };
 const c = isTTY ? _C : Object.fromEntries(Object.keys(_C).map(k => [k, '']));
 
-// â”€â”€â”€ Logger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Logger Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 let _statusActive = false;
+const runtimeLogs = [];
+function pushRuntime(level, args){
+  const msg = args.map(a => typeof a === "string" ? a : JSON.stringify(a)).join(" ");
+  runtimeLogs.push({ ts: new Date().toISOString(), level, msg });
+  if (runtimeLogs.length > 500) runtimeLogs.splice(0, runtimeLogs.length - 500);
+}
 
 function _clearStatus() {
   if (_statusActive && isTTY) {
@@ -71,11 +77,11 @@ function _clearStatus() {
 function ts() { return new Date().toISOString().replace('T', ' ').slice(0, 19); }
 
 const log = {
-  info : (...a) => { _clearStatus(); console.log (`${c.gray}[${ts()}]${c.reset} ${c.blue}â„¹${c.reset}`, ...a); },
-  warn : (...a) => { _clearStatus(); console.warn(`${c.gray}[${ts()}]${c.reset} ${c.yellow}âš ${c.reset}`, ...a); },
-  error: (...a) => { _clearStatus(); console.error(`${c.gray}[${ts()}]${c.reset} ${c.red}âœ—${c.reset}`, ...a); },
-  ok   : (...a) => { _clearStatus(); console.log (`${c.gray}[${ts()}]${c.reset} ${c.green}âœ“${c.reset}`, ...a); },
-  /** Ã‰crit une ligne de statut qui se rÃ©Ã©crit Ã  chaque heartbeat (sans saut de ligne) */
+  info : (...a) => { _clearStatus(); pushRuntime("info", a); console.log (`${c.gray}[${ts()}]${c.reset} ${c.blue}Ã¢â€žÂ¹${c.reset}`, ...a); },
+  warn : (...a) => { _clearStatus(); pushRuntime("warn", a); console.warn(`${c.gray}[${ts()}]${c.reset} ${c.yellow}Ã¢Å¡Â ${c.reset}`, ...a); },
+  error: (...a) => { _clearStatus(); pushRuntime("error", a); console.error(`${c.gray}[${ts()}]${c.reset} ${c.red}Ã¢Å“â€”${c.reset}`, ...a); },
+  ok   : (...a) => { _clearStatus(); pushRuntime("ok", a); console.log (`${c.gray}[${ts()}]${c.reset} ${c.green}Ã¢Å“â€œ${c.reset}`, ...a); },
+  /** Ãƒâ€°crit une ligne de statut qui se rÃƒÂ©ÃƒÂ©crit ÃƒÂ  chaque heartbeat (sans saut de ligne) */
   status(line) {
     if (isTTY) {
       process.stdout.write(`\x1b[2K\r${line}`);
@@ -86,7 +92,7 @@ const log = {
   },
 };
 
-// â”€â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ State Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 let config         = null;
 let workerId       = null;
 let registered     = false;
@@ -94,8 +100,16 @@ let approved       = false;
 let ollamaProc     = null;
 let cpuSamples     = [];
 let heartbeatCount = 0;
+let activeInferencesCurrent = 0;
+let tokensPerSecCurrent = 0;
+let lastLatencyP50 = 0;
+let desiredOllamaState = 'running';
+let ollamaRuntimeParams = { num_ctx: 2048, num_gpu_layers: 32, num_thread: 8, num_batch: 128, num_parallel: 4 };
 
-// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const _tpsSamples = [];
+const _latSamples = [];
+
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Helpers Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 function getPrimaryMac() {
   const ifaces = os.networkInterfaces();
@@ -107,6 +121,18 @@ function getPrimaryMac() {
     }
   }
   return '00:00:00:00:00:00';
+}
+
+function getPrimaryIp() {
+  const ifaces = os.networkInterfaces();
+  for (const name of Object.keys(ifaces)) {
+    for (const iface of ifaces[name] || []) {
+      if (!iface.internal && iface.family === 'IPv4' && iface.address) {
+        return iface.address;
+      }
+    }
+  }
+  return '127.0.0.1';
 }
 
 function deriveWorkerId(mac, hostname, token) {
@@ -128,7 +154,7 @@ function saveConfig(cfg) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2), { mode: 0o600 });
 }
 
-// â”€â”€â”€ Parse connection string â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Parse connection string Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 // Format: "AFC-<base64(JSON {url, token})>"
 
 async function ensureLbUrlReachable() {
@@ -166,30 +192,30 @@ function parseConnectionString(raw) {
   }
 }
 
-// â”€â”€â”€ Premier dÃ©marrage : wizard de configuration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Premier dÃƒÂ©marrage : wizard de configuration Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 async function runSetupWizard() {
   const rl  = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(res => rl.question(q, res));
 
-  console.log(`\n${c.cyan}${c.bold}â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—${c.reset}`);
-  console.log(`${c.cyan}${c.bold}â•‘${c.reset}  ${c.bold}AI Fleet Control${c.reset} â€” Configuration du Worker       ${c.cyan}${c.bold}â•‘${c.reset}`);
-  console.log(`${c.cyan}${c.bold}â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•${c.reset}`);
+  console.log(`\n${c.cyan}${c.bold}Ã¢â€¢â€Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢â€”${c.reset}`);
+  console.log(`${c.cyan}${c.bold}Ã¢â€¢â€˜${c.reset}  ${c.bold}AI Fleet Control${c.reset} Ã¢â‚¬â€ Configuration du Worker       ${c.cyan}${c.bold}Ã¢â€¢â€˜${c.reset}`);
+  console.log(`${c.cyan}${c.bold}Ã¢â€¢Å¡Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â${c.reset}`);
   console.log('');
-  console.log(`  ${c.bold}Ã‰tape unique :${c.reset} collez le ${c.cyan}code de connexion${c.reset} gÃ©nÃ©rÃ© dans`);
-  console.log(`  le dashboard admin â†’ ${c.cyan}Settings â†’ Worker Tokens${c.reset}\n`);
+  console.log(`  ${c.bold}Ãƒâ€°tape unique :${c.reset} collez le ${c.cyan}code de connexion${c.reset} gÃƒÂ©nÃƒÂ©rÃƒÂ© dans`);
+  console.log(`  le dashboard admin Ã¢â€ â€™ ${c.cyan}Settings Ã¢â€ â€™ Worker Tokens${c.reset}\n`);
 
   let parsed = null;
   while (!parsed) {
-    const raw = (await ask(`  ${c.cyan}â–¶${c.reset}  Code de connexion ${c.dim}(AFC-â€¦)${c.reset} : `)).trim();
+    const raw = (await ask(`  ${c.cyan}Ã¢â€“Â¶${c.reset}  Code de connexion ${c.dim}(AFC-Ã¢â‚¬Â¦)${c.reset} : `)).trim();
     parsed = parseConnectionString(raw);
     if (!parsed) {
-      console.log(`  ${c.red}âœ—${c.reset}  Code invalide â€” il doit commencer par ${c.cyan}AFC-${c.reset} et Ãªtre copiÃ© depuis le dashboard.\n`);
+      console.log(`  ${c.red}Ã¢Å“â€”${c.reset}  Code invalide Ã¢â‚¬â€ il doit commencer par ${c.cyan}AFC-${c.reset} et ÃƒÂªtre copiÃƒÂ© depuis le dashboard.\n`);
     }
   }
 
   const { url: lb_url, token: worker_token } = parsed;
-  console.log(`\n  ${c.green}âœ“${c.reset}  Load Balancer : ${c.cyan}${lb_url}${c.reset}`);
+  console.log(`\n  ${c.green}Ã¢Å“â€œ${c.reset}  Load Balancer : ${c.cyan}${lb_url}${c.reset}`);
 
   const mac      = getPrimaryMac();
   const hostname = os.hostname();
@@ -198,15 +224,15 @@ async function runSetupWizard() {
   const cfg = { lb_url, worker_token, worker_id: id, hostname, mac, version: AGENT_VERSION };
   saveConfig(cfg);
 
-  console.log(`  ${c.green}âœ“${c.reset}  Configuration sauvegardÃ©e`);
+  console.log(`  ${c.green}Ã¢Å“â€œ${c.reset}  Configuration sauvegardÃƒÂ©e`);
   console.log(`  ${c.gray}Worker ID :${c.reset} ${c.dim}${id}${c.reset}`);
-  console.log(`  ${c.gray}HÃ´te      :${c.reset} ${hostname}\n`);
+  console.log(`  ${c.gray}HÃƒÂ´te      :${c.reset} ${hostname}\n`);
 
   rl.close();
   return cfg;
 }
 
-// â”€â”€â”€ HTTP Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ HTTP Helpers Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 function fetchJSON(url, options = {}) {
   return new Promise((resolve, reject) => {
@@ -247,7 +273,7 @@ function fetchJSON(url, options = {}) {
   });
 }
 
-// â”€â”€â”€ System Metrics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ System Metrics Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 let _prevCpuTimes = null;
 
@@ -345,8 +371,9 @@ async function buildMetrics() {
 
   return {
     worker_id     : workerId,
-    hostname      : config.hostname,
-    mac           : config.mac,
+    hostname      : os.hostname(),
+    mac           : getPrimaryMac(),
+    ip_address    : getPrimaryIp(),
     version       : AGENT_VERSION,
     platform      : process.platform,
     arch          : process.arch,
@@ -360,18 +387,50 @@ async function buildMetrics() {
     gpu_vram_used : gpuVram?.used  ?? null,
     gpu_vram_total: gpuVram?.total ?? null,
     ollama_models : models,
-    ollama_running: await isOllamaRunning(),
+    ollama_running: desiredOllamaState === 'stopped' ? false : await isOllamaRunning(),
+    active_inferences: activeInferencesCurrent,
+    tokens_per_sec: Math.round(tokensPerSecCurrent),
+    latency_p50: Math.round(lastLatencyP50),
+    ollama_params: ollamaRuntimeParams,
   };
 }
 
-// â”€â”€â”€ Ollama Management â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Ollama Management Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+
+async function isOllamaProcessAlive() {
+  try {
+    if (process.platform === 'win32') {
+      const { stdout } = await execAsync('tasklist /FI "IMAGENAME eq ollama.exe"', { timeout: 2000 });
+      return /ollama.exe/i.test(stdout || '');
+    }
+    const { stdout } = await execAsync('pgrep -f "ollama serve"', { timeout: 2000 });
+    return !!(stdout || '').trim();
+  } catch {
+    return false;
+  }
+}
 
 async function isOllamaRunning() {
   return new Promise((resolve) => {
     const req = http.request({
-      hostname: OLLAMA_HOST, port: OLLAMA_PORT,
-      path: '/', method: 'HEAD', timeout: 2000,
-    }, () => resolve(true));
+      hostname: OLLAMA_HOST,
+      port: OLLAMA_PORT,
+      path: '/api/tags',
+      method: 'GET',
+      timeout: 2000,
+    }, (res) => {
+      let data = '';
+      res.on('data', d => data += d);
+      res.on('end', () => {
+        if (res.statusCode !== 200) return resolve(false);
+        try {
+          const j = JSON.parse(data || '{}');
+          resolve(Array.isArray(j.models));
+        } catch {
+          resolve(false);
+        }
+      });
+    });
     req.on('error', () => resolve(false));
     req.on('timeout', () => { req.destroy(); resolve(false); });
     req.end();
@@ -387,7 +446,7 @@ async function findOllamaBin() {
     if (bin) return bin;
   } catch { /* not in PATH */ }
 
-  // 2. Fallback â€” common install locations on Windows
+  // 2. Fallback Ã¢â‚¬â€ common install locations on Windows
   if (process.platform === 'win32') {
     const candidates = [
       path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'Ollama', 'ollama.exe'),
@@ -402,7 +461,7 @@ async function findOllamaBin() {
 }
 
 async function startOllama() {
-  if (await isOllamaRunning()) return { success: true, message: 'Ollama dÃ©jÃ  actif' };
+  if (await isOllamaRunning()) return { success: true, message: 'Ollama dÃƒÂ©jÃƒÂ  actif' };
 
   const bin = await findOllamaBin();
   if (!bin) return { success: false, message: 'Binaire Ollama introuvable' };
@@ -417,19 +476,39 @@ async function startOllama() {
 
     setTimeout(async () => {
       const running = await isOllamaRunning();
-      if (running) resolve({ success: true, message: 'Ollama dÃ©marrÃ©' });
-      else resolve({ success: false, message: 'Ollama n\'a pas dÃ©marrÃ© Ã  temps' });
+      if (running) resolve({ success: true, message: 'Ollama dÃƒÂ©marrÃƒÂ©' });
+      else resolve({ success: false, message: 'Ollama n\'a pas dÃƒÂ©marrÃƒÂ© ÃƒÂ  temps' });
     }, 3000);
   });
 }
 
 async function stopOllama() {
+  desiredOllamaState = 'stopped';
   if (ollamaProc) {
-    ollamaProc.kill('SIGTERM');
+    try { ollamaProc.kill('SIGTERM'); } catch {}
     ollamaProc = null;
-    return { success: true, message: 'Ollama arrÃªtÃ©' };
   }
-  return { success: false, message: 'Ollama n\'est pas gÃ©rÃ© par l\'agent' };
+
+  try {
+    if (process.platform === 'win32') {
+      await execAsync('taskkill /F /IM ollama.exe');
+    } else {
+      await execAsync('pkill -f "ollama serve"');
+    }
+  } catch {}
+
+  // confirm stop is stable for a few seconds (avoid false success if auto-restart service is present)
+  let everUp = false;
+  for (let i = 0; i < 4; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    const running = await isOllamaRunning();
+    if (running) everUp = true;
+  }
+
+  if (everUp) {
+    return { success: false, message: "Ollama redÃ©marre automatiquement (service externe actif)" };
+  }
+  return { success: true, message: 'Ollama arrÃªtÃ©' };
 }
 
 async function pullModel(model) {
@@ -440,8 +519,8 @@ async function pullModel(model) {
   return new Promise((resolve) => {
     const proc = spawn(bin, ['pull', model], { stdio: 'ignore' });
     proc.on('close', (code) => {
-      if (code === 0) resolve({ success: true, message: `ModÃ¨le ${model} tÃ©lÃ©chargÃ©` });
-      else resolve({ success: false, message: `Pull terminÃ© avec code ${code}` });
+      if (code === 0) resolve({ success: true, message: `ModÃƒÂ¨le ${model} tÃƒÂ©lÃƒÂ©chargÃƒÂ©` });
+      else resolve({ success: false, message: `Pull terminÃƒÂ© avec code ${code}` });
     });
     proc.on('error', (err) => resolve({ success: false, message: err.message }));
   });
@@ -452,13 +531,13 @@ async function unloadModel(model) {
   if (!bin) return { success: false, message: 'Binaire Ollama introuvable' };
   try {
     await execAsync(`"${bin}" rm ${model}`, { timeout: 10_000 });
-    return { success: true, message: `ModÃ¨le ${model} supprimÃ©` };
+    return { success: true, message: `ModÃƒÂ¨le ${model} supprimÃƒÂ©` };
   } catch (err) {
     return { success: false, message: err.message };
   }
 }
 
-// â”€â”€â”€ Simulate Load â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Simulate Load Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 let _loadTestChildren = [];
 
@@ -481,26 +560,26 @@ while (Date.now() < end) { Math.sqrt(Math.random() * 1e10); }
   setTimeout(() => {
     for (const c of _loadTestChildren) { try { c.kill('SIGTERM'); } catch {} }
     _loadTestChildren = [];
-    log.ok('simulate_load: terminÃ©');
+    log.ok('simulate_load: terminÃƒÂ©');
   }, (durationSec + 1) * 1000);
 }
 
-// â”€â”€â”€ Network Throttle (Linux tc qdisc) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Network Throttle (Linux tc qdisc) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 async function applyNetworkThrottle(iface, rate, durationSec, clear) {
   // Remove any existing tbf qdisc first (may fail silently if none exists)
   await execAsync(`tc qdisc del dev ${iface} root 2>/dev/null`).catch(() => {});
 
   if (clear) {
-    log.ok(`network_throttle: qdisc supprimÃ© sur ${iface}`);
+    log.ok(`network_throttle: qdisc supprimÃƒÂ© sur ${iface}`);
     return;
   }
 
   try {
     await execAsync(`tc qdisc add dev ${iface} root tbf rate ${rate} burst 32kb latency 400ms`);
   } catch (err) {
-    // tc requires CAP_NET_ADMIN â€” log warning but don't crash
-    log.warn(`network_throttle: tc Ã©chouÃ© (root/CAP_NET_ADMIN requis?) â€” ${err.message}`);
+    // tc requires CAP_NET_ADMIN Ã¢â‚¬â€ log warning but don't crash
+    log.warn(`network_throttle: tc ÃƒÂ©chouÃƒÂ© (root/CAP_NET_ADMIN requis?) Ã¢â‚¬â€ ${err.message}`);
     return;
   }
 
@@ -508,15 +587,27 @@ async function applyNetworkThrottle(iface, rate, durationSec, clear) {
 
   setTimeout(async () => {
     await execAsync(`tc qdisc del dev ${iface} root 2>/dev/null`).catch(() => {});
-    log.ok(`network_throttle: throttle supprimÃ© sur ${iface} aprÃ¨s ${durationSec}s`);
+    log.ok(`network_throttle: throttle supprimÃƒÂ© sur ${iface} aprÃƒÂ¨s ${durationSec}s`);
   }, durationSec * 1000);
 }
 
-// â”€â”€â”€ Registration & Heartbeat â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Registration & Heartbeat Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+
+async function enforceDesiredOllamaState() {
+  if (desiredOllamaState !== 'stopped') return;
+  try {
+    if (process.platform === 'win32') {
+      await execAsync('taskkill /F /IM ollama.exe');
+    } else {
+      await execAsync('pkill -f "ollama serve"');
+    }
+  } catch {}
+}
 
 async function register(quiet = false) {
-  if (!quiet) log.info(`Enregistrement auprÃ¨s du LB (${config.lb_url})...`);
+  if (!quiet) log.info(`Enregistrement auprÃƒÂ¨s du LB (${config.lb_url})...`);
   try {
+    await enforceDesiredOllamaState();
     const metrics = await buildMetrics();
     const res = await fetchJSON(`${config.lb_url}/api/register`, {
       method: 'POST',
@@ -529,10 +620,10 @@ async function register(quiet = false) {
       return true;
     }
     if (res.status === 401 || res.status === 403) {
-      log.error('Authentification refusÃ©e. VÃ©rifiez votre token worker.');
+      log.error('Authentification refusÃƒÂ©e. VÃƒÂ©rifiez votre token worker.');
       process.exit(1);
     }
-    if (!quiet) log.warn(`Enregistrement: HTTP ${res.status} â€” ${JSON.stringify(res.body)}`);
+    if (!quiet) log.warn(`Enregistrement: HTTP ${res.status} Ã¢â‚¬â€ ${JSON.stringify(res.body)}`);
     return false;
   } catch (err) {
     if (!quiet) log.warn(`Enregistrement impossible: ${err.message}`);
@@ -554,49 +645,49 @@ async function heartbeat() {
       approved = res.body?.approved === true;
 
       if (!wasApproved && approved) {
-        log.ok(`${c.bold}${c.green}Worker APPROUVÃ‰ !${c.reset} Les requÃªtes d'infÃ©rence sont maintenant acceptÃ©es.`);
+        log.ok(`${c.bold}${c.green}Worker APPROUVÃƒâ€° !${c.reset} Les requÃƒÂªtes d'infÃƒÂ©rence sont maintenant acceptÃƒÂ©es.`);
       }
       if (wasApproved && !approved) {
-        log.warn(`Approbation ${c.red}rÃ©voquÃ©e${c.reset} par l'admin.`);
+        log.warn(`Approbation ${c.red}rÃƒÂ©voquÃƒÂ©e${c.reset} par l'admin.`);
       }
 
       heartbeatCount++;
 
-      // â”€ Status line (se rÃ©Ã©crit Ã  chaque heartbeat)
+      // Ã¢â€â‚¬ Status line (se rÃƒÂ©ÃƒÂ©crit ÃƒÂ  chaque heartbeat)
       const gpuStr   = metrics.gpu_usage != null
-        ? ` â”‚ GPU:${metrics.gpu_usage}%${metrics.gpu_temp != null ? ` ${metrics.gpu_temp}Â°C` : ''}`
+        ? ` Ã¢â€â€š GPU:${metrics.gpu_usage}%${metrics.gpu_temp != null ? ` ${metrics.gpu_temp}Ã‚Â°C` : ''}`
         : '';
       const ollamaIcon = metrics.ollama_running
-        ? `${c.green}âœ“${c.reset}`
-        : `${c.red}âœ—${c.reset}`;
+        ? `${c.green}Ã¢Å“â€œ${c.reset}`
+        : `${c.red}Ã¢Å“â€”${c.reset}`;
       const stateIcon  = approved
-        ? `${c.green}â—${c.reset}`
-        : `${c.yellow}â—${c.reset}`;
+        ? `${c.green}Ã¢â€”Â${c.reset}`
+        : `${c.yellow}Ã¢â€”Â${c.reset}`;
       const stateStr   = approved
-        ? `${c.green}APPROUVÃ‰${c.reset}`
+        ? `${c.green}APPROUVÃƒâ€°${c.reset}`
         : `${c.yellow}EN ATTENTE${c.reset}`;
 
       log.status(
         `${c.gray}[${ts()}]${c.reset} ${stateIcon} ` +
-        `â™¥ #${heartbeatCount} â”‚ ` +
-        `CPU:${metrics.cpu_usage}% RAM:${metrics.ram_pct}%${gpuStr} â”‚ ` +
-        `Ollama:${ollamaIcon} â”‚ ${stateStr}`
+        `Ã¢â„¢Â¥ #${heartbeatCount} Ã¢â€â€š ` +
+        `CPU:${metrics.cpu_usage}% RAM:${metrics.ram_pct}%${gpuStr} Ã¢â€â€š ` +
+        `Ollama:${ollamaIcon} Ã¢â€â€š ${stateStr}`
       );
 
     } else if (res.status === 404) {
-      log.warn('LB a renvoyÃ© 404 â€” re-enregistrement...');
+      log.warn('LB a renvoyÃƒÂ© 404 Ã¢â‚¬â€ re-enregistrement...');
       registered = false;
       await register();
     } else if (res.status === 401 || res.status === 403) {
-      log.error('Heartbeat refusÃ© â€” le token a peut-Ãªtre Ã©tÃ© rÃ©voquÃ©.');
+      log.error('Heartbeat refusÃƒÂ© Ã¢â‚¬â€ le token a peut-ÃƒÂªtre ÃƒÂ©tÃƒÂ© rÃƒÂ©voquÃƒÂ©.');
       process.exit(1);
     }
   } catch (err) {
-    log.warn(`Heartbeat Ã©chouÃ©: ${err.message}`);
+    log.warn(`Heartbeat ÃƒÂ©chouÃƒÂ©: ${err.message}`);
   }
 }
 
-// â”€â”€â”€ /infer proxy â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ /infer proxy Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 async function handleInfer(req, res) {
   let body = '';
@@ -613,6 +704,9 @@ async function handleInfer(req, res) {
       res.writeHead(503, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ error: 'Ollama not running' }));
     }
+
+    const inferStart = Date.now();
+    activeInferencesCurrent += 1;
 
     const ollamaBody = JSON.stringify({
       model   : payload.model || 'llama3',
@@ -632,13 +726,32 @@ async function handleInfer(req, res) {
       },
       timeout: 300_000,
     }, (ollamaRes) => {
+      let outBytes = 0;
+      ollamaRes.on("data", (chunk) => { outBytes += Buffer.byteLength(chunk); });
+
       res.writeHead(ollamaRes.statusCode, {
         'Content-Type': ollamaRes.headers['content-type'] || 'application/json',
       });
       ollamaRes.pipe(res);
+      ollamaRes.on("end", () => {
+        const durMs = Math.max(1, Date.now() - inferStart);
+        const estTokens = Math.max(1, Math.round(outBytes / 4));
+        const tps = (estTokens * 1000) / durMs;
+        _tpsSamples.push(tps);
+        if (_tpsSamples.length > 20) _tpsSamples.shift();
+        tokensPerSecCurrent = _tpsSamples.reduce((a,b)=>a+b,0) / _tpsSamples.length;
+
+        _latSamples.push(durMs);
+        if (_latSamples.length > 50) _latSamples.shift();
+        const sorted=[..._latSamples].sort((a,b)=>a-b);
+        lastLatencyP50 = sorted[Math.floor(sorted.length*0.5)] || durMs;
+
+        activeInferencesCurrent = Math.max(0, activeInferencesCurrent - 1);
+      });
     });
 
     ollamaReq.on('error', (err) => {
+      activeInferencesCurrent = Math.max(0, activeInferencesCurrent - 1);
       if (!res.headersSent) {
         res.writeHead(502, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Ollama proxy error', detail: err.message }));
@@ -650,7 +763,7 @@ async function handleInfer(req, res) {
   });
 }
 
-// â”€â”€â”€ /command handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ /command handler Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 async function handleCommand(req, res) {
   let body = '';
@@ -664,29 +777,30 @@ async function handleCommand(req, res) {
     }
 
     const { command, args } = payload;
-    log.info(`Commande reÃ§ue: ${command}`, args || '');
+    log.info(`Commande reÃƒÂ§ue: ${command}`, args || '');
 
-    // â”€â”€ ollama_start : rÃ©pondre immÃ©diatement puis dÃ©marrer en arriÃ¨re-plan â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ ollama_start : rÃƒÂ©pondre immÃƒÂ©diatement puis dÃƒÂ©marrer en arriÃƒÂ¨re-plan Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     // findOllamaBin() + startOllama() peuvent prendre 5-10s ; si on attend,
-    // la requÃªte HTTP expire cÃ´tÃ© dashboard avant la rÃ©ponse.
+    // la requÃƒÂªte HTTP expire cÃƒÂ´tÃƒÂ© dashboard avant la rÃƒÂ©ponse.
     if (command === 'ollama_start') {
+      desiredOllamaState = 'running';
       if (await isOllamaRunning()) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, message: 'Ollama dÃ©jÃ  actif' }));
+        res.end(JSON.stringify({ success: true, message: 'Ollama dÃƒÂ©jÃƒÂ  actif' }));
         return;
       }
-      // RÃ©pondre tout de suite â€” le polling /status captera le changement
+      // RÃƒÂ©pondre tout de suite Ã¢â‚¬â€ le polling /status captera le changement
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, message: 'DÃ©marrage Ollama en coursâ€¦' }));
-      // DÃ©marrer en tÃ¢che de fond
+      res.end(JSON.stringify({ success: true, message: 'DÃƒÂ©marrage Ollama en coursÃ¢â‚¬Â¦' }));
+      // DÃƒÂ©marrer en tÃƒÂ¢che de fond
       startOllama().then(r => {
-        if (r.success) log.ok(`Ollama dÃ©marrÃ© : ${r.message}`);
-        else            log.warn(`Ollama non dÃ©marrÃ© : ${r.message}`);
+        if (r.success) log.ok(`Ollama dÃƒÂ©marrÃƒÂ© : ${r.message}`);
+        else            log.warn(`Ollama non dÃƒÂ©marrÃƒÂ© : ${r.message}`);
       }).catch(err => log.error('startOllama error:', err.message));
       return;
     }
 
-    // â”€â”€ simulate_load : stress CPU fire-and-forget â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ simulate_load : stress CPU fire-and-forget Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     if (command === 'simulate_load') {
       const workers  = Math.min(Math.max(1, parseInt(args?.workers       || '4')),  os.cpus().length);
       const duration = Math.min(Math.max(1, parseInt(args?.duration_sec  || '30')), 300);
@@ -696,14 +810,14 @@ async function handleCommand(req, res) {
       return;
     }
 
-    // â”€â”€ network_throttle : tc qdisc (Linux uniquement) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ network_throttle : tc qdisc (Linux uniquement) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     if (command === 'network_throttle') {
       if (process.platform === 'win32') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, message: 'Throttling rÃ©seau non supportÃ© sur Windows' }));
+        res.end(JSON.stringify({ success: false, message: 'Throttling rÃƒÂ©seau non supportÃƒÂ© sur Windows' }));
         return;
       }
-      // Sanitize inputs â€” prevent shell injection
+      // Sanitize inputs Ã¢â‚¬â€ prevent shell injection
       const rawIface = String(args?.interface    || 'eth0');
       const rawRate  = String(args?.rate         || '1mbit');
       const iface    = rawIface.replace(/[^a-z0-9_-]/gi, '').slice(0, 16) || 'eth0';
@@ -714,7 +828,7 @@ async function handleCommand(req, res) {
       res.end(JSON.stringify({
         success: true,
         message: clear
-          ? `Throttle supprimÃ© sur ${iface}`
+          ? `Throttle supprimÃƒÂ© sur ${iface}`
           : `Throttle ${rate} actif sur ${iface} pendant ${duration}s`,
       }));
       applyNetworkThrottle(iface, rate, duration, clear).catch(e => log.warn('network_throttle error:', e.message));
@@ -727,11 +841,18 @@ async function handleCommand(req, res) {
       case 'model_pull'   : result = await pullModel(args?.model || ''); break;
       case 'model_unload' : result = await unloadModel(args?.model || ''); break;
       case 'ping'         : result = { success: true, message: 'pong', version: AGENT_VERSION }; break;
+      case 'set_params':
+        ollamaRuntimeParams = {
+          ...ollamaRuntimeParams,
+          ...(args && typeof args === 'object' ? args : {}),
+        };
+        result = { success: true, message: 'Paramètres Ollama mis à jour', params: ollamaRuntimeParams };
+        break;
       case 'restart_agent':
-        result = { success: true, message: 'RedÃ©marrage de l\'agent...' };
+        result = { success: true, message: 'RedÃƒÂ©marrage de l\'agent...' };
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
-        log.warn('RedÃ©marrage demandÃ© par le LB. Sortie (le superviseur doit relancer).');
+        log.warn('RedÃƒÂ©marrage demandÃƒÂ© par le LB. Sortie (le superviseur doit relancer).');
         setTimeout(() => process.exit(0), 500);
         return;
       default:
@@ -743,7 +864,7 @@ async function handleCommand(req, res) {
   });
 }
 
-// â”€â”€â”€ /status handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ /status handler Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 async function handleStatus(req, res) {
   const metrics = await buildMetrics();
@@ -757,7 +878,7 @@ async function handleStatus(req, res) {
   }));
 }
 
-// â”€â”€â”€ HTTP Server â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ HTTP Server Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 function startServer() {
   const server = http.createServer((req, res) => {
@@ -770,8 +891,12 @@ function startServer() {
     if (req.method === 'POST' && url === '/infer')   return handleInfer(req, res);
     if (req.method === 'POST' && url === '/command') return handleCommand(req, res);
     if (req.method === 'GET'  && url === '/status')  return handleStatus(req, res);
+    if (req.method === 'GET'  && url === '/ollama/logs') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ lines: runtimeLogs.slice(-200) }));
+    }
     if (req.method === 'GET'  && url === '/discover') {
-      // Auto-discovery endpoint â€” retourne l'URL du LB dÃ©tectÃ©e par UDP
+      // Auto-discovery endpoint Ã¢â‚¬â€ retourne l'URL du LB dÃƒÂ©tectÃƒÂ©e par UDP
       res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
       return res.end(JSON.stringify({ url: discoveredLbUrl }));
     }
@@ -785,12 +910,12 @@ function startServer() {
   });
 
   server.listen(INFER_PORT, '0.0.0.0', () => {
-    log.ok(`Serveur infÃ©rence actif â†’ http://0.0.0.0:${INFER_PORT}`);
+    log.ok(`Serveur infÃƒÂ©rence actif Ã¢â€ â€™ http://0.0.0.0:${INFER_PORT}`);
   });
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
-      log.error(`Port ${INFER_PORT} dÃ©jÃ  utilisÃ©. Un autre agent est-il actif ?`);
+      log.error(`Port ${INFER_PORT} dÃƒÂ©jÃƒÂ  utilisÃƒÂ©. Un autre agent est-il actif ?`);
       process.exit(1);
     }
     log.error('Erreur serveur:', err);
@@ -799,23 +924,23 @@ function startServer() {
   return server;
 }
 
-// â”€â”€â”€ Main â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Main Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 async function main() {
-  // â”€â”€ Banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢â€â‚¬Ã¢â€â‚¬ Banner Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   console.log('');
-  console.log(`${c.cyan}${c.bold}â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—${c.reset}`);
-  console.log(`${c.cyan}${c.bold}â•‘${c.reset}  ${c.bold}AI Fleet Control${c.reset} â€” ${c.cyan}Worker Agent${c.reset} v${AGENT_VERSION}          ${c.cyan}${c.bold}â•‘${c.reset}`);
-  console.log(`${c.cyan}${c.bold}â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•${c.reset}`);
+  console.log(`${c.cyan}${c.bold}Ã¢â€¢â€Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢â€”${c.reset}`);
+  console.log(`${c.cyan}${c.bold}Ã¢â€¢â€˜${c.reset}  ${c.bold}AI Fleet Control${c.reset} Ã¢â‚¬â€ ${c.cyan}Worker Agent${c.reset} v${AGENT_VERSION}          ${c.cyan}${c.bold}Ã¢â€¢â€˜${c.reset}`);
+  console.log(`${c.cyan}${c.bold}Ã¢â€¢Å¡Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â${c.reset}`);
   console.log('');
 
-  // â”€â”€ Config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢â€â‚¬Ã¢â€â‚¬ Config Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   config = loadConfig();
   if (!config) {
-    // No UDP scanning â€” user pastes a connection string from the dashboard
+    // No UDP scanning Ã¢â‚¬â€ user pastes a connection string from the dashboard
     config = await runSetupWizard();
   } else {
-    console.log(`  ${c.gray}HÃ´te      :${c.reset} ${c.bold}${config.hostname}${c.reset}`);
+    console.log(`  ${c.gray}HÃƒÂ´te      :${c.reset} ${c.bold}${config.hostname}${c.reset}`);
     console.log(`  ${c.gray}Worker ID :${c.reset} ${c.dim}${config.worker_id}${c.reset}`);
     console.log(`  ${c.gray}LB URL    :${c.reset} ${config.lb_url}`);
     console.log('');
@@ -824,82 +949,82 @@ async function main() {
   workerId = config.worker_id;
   await ensureLbUrlReachable();
 
-  // â”€â”€ DÃ©marrage du serveur HTTP local â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢â€â‚¬Ã¢â€â‚¬ DÃƒÂ©marrage du serveur HTTP local Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   startServer();
 
-  // â”€â”€ VÃ©rifications systÃ¨me â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  console.log(`  ${c.bold}VÃ©rifications systÃ¨me${c.reset}`);
-  console.log(`  ${'â”€'.repeat(50)}`);
+  // Ã¢â€â‚¬Ã¢â€â‚¬ VÃƒÂ©rifications systÃƒÂ¨me Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+  console.log(`  ${c.bold}VÃƒÂ©rifications systÃƒÂ¨me${c.reset}`);
+  console.log(`  ${'Ã¢â€â‚¬'.repeat(50)}`);
 
-  // 1. Ollama installÃ© ?
+  // 1. Ollama installÃƒÂ© ?
   const ollamaBin = await findOllamaBin();
   if (ollamaBin) {
-    console.log(`  ${c.green}âœ“${c.reset}  Ollama installÃ©       ${c.dim}${ollamaBin}${c.reset}`);
+    console.log(`  ${c.green}Ã¢Å“â€œ${c.reset}  Ollama installÃƒÂ©       ${c.dim}${ollamaBin}${c.reset}`);
   } else {
-    console.log(`  ${c.yellow}âš ${c.reset}  Ollama ${c.yellow}non trouvÃ©${c.reset}        TÃ©lÃ©chargez Ollama sur ollama.com`);
+    console.log(`  ${c.yellow}Ã¢Å¡Â ${c.reset}  Ollama ${c.yellow}non trouvÃƒÂ©${c.reset}        TÃƒÂ©lÃƒÂ©chargez Ollama sur ollama.com`);
   }
 
-  // 2. Ollama serve actif ? Sinon, dÃ©marrage automatique
+  // 2. Ollama serve actif ? Sinon, dÃƒÂ©marrage automatique
   const ollamaRunning = await isOllamaRunning();
   if (ollamaRunning) {
     const models   = await getOllamaModels();
     const modelStr = models.length
       ? models.slice(0, 3).join(', ') + (models.length > 3 ? ` +${models.length - 3}` : '')
-      : 'aucun modÃ¨le';
-    console.log(`  ${c.green}âœ“${c.reset}  Ollama serve          ${c.dim}${modelStr}${c.reset}`);
+      : 'aucun modÃƒÂ¨le';
+    console.log(`  ${c.green}Ã¢Å“â€œ${c.reset}  Ollama serve          ${c.dim}${modelStr}${c.reset}`);
   } else if (ollamaBin) {
-    console.log(`  ${c.yellow}âš ${c.reset}  Ollama non actif      DÃ©marrage automatique...`);
+    console.log(`  ${c.yellow}Ã¢Å¡Â ${c.reset}  Ollama non actif      DÃƒÂ©marrage automatique...`);
     const result = await startOllama();
     if (result.success) {
       const models   = await getOllamaModels();
-      const modelStr = models.length ? models.slice(0, 3).join(', ') : 'aucun modÃ¨le';
-      console.log(`  ${c.green}âœ“${c.reset}  Ollama dÃ©marrÃ©        ${c.dim}${modelStr}${c.reset}`);
+      const modelStr = models.length ? models.slice(0, 3).join(', ') : 'aucun modÃƒÂ¨le';
+      console.log(`  ${c.green}Ã¢Å“â€œ${c.reset}  Ollama dÃƒÂ©marrÃƒÂ©        ${c.dim}${modelStr}${c.reset}`);
     } else {
-      console.log(`  ${c.red}âœ—${c.reset}  Ollama non dÃ©marrÃ©    ${result.message}`);
+      console.log(`  ${c.red}Ã¢Å“â€”${c.reset}  Ollama non dÃƒÂ©marrÃƒÂ©    ${result.message}`);
     }
   } else {
-    console.log(`  ${c.red}âœ—${c.reset}  Ollama indisponible   Installez Ollama pour activer l'infÃ©rence`);
+    console.log(`  ${c.red}Ã¢Å“â€”${c.reset}  Ollama indisponible   Installez Ollama pour activer l'infÃƒÂ©rence`);
   }
 
   // 3. Connexion au Load Balancer
-  process.stdout.write(`  ${c.yellow}â³${c.reset}  Load Balancer         Connexion en cours...`);
+  process.stdout.write(`  ${c.yellow}Ã¢ÂÂ³${c.reset}  Load Balancer         Connexion en cours...`);
 
   let regOk = await register(true);
   let retries = 0;
   while (!regOk) {
     retries++;
-    process.stdout.write(`\r  ${c.yellow}âš ${c.reset}  Load Balancer         Tentative ${retries} dans ${REGISTER_RETRY_MS / 1000}s... ${c.dim}(${config.lb_url})${c.reset}  `);
+    process.stdout.write(`\r  ${c.yellow}Ã¢Å¡Â ${c.reset}  Load Balancer         Tentative ${retries} dans ${REGISTER_RETRY_MS / 1000}s... ${c.dim}(${config.lb_url})${c.reset}  `);
     await new Promise(r => setTimeout(r, REGISTER_RETRY_MS));
     regOk = await register(true);
   }
   process.stdout.write('\x1b[2K\r');
 
-  console.log(`  ${c.green}âœ“${c.reset}  Load Balancer         ${c.dim}${config.lb_url}${c.reset}`);
+  console.log(`  ${c.green}Ã¢Å“â€œ${c.reset}  Load Balancer         ${c.dim}${config.lb_url}${c.reset}`);
 
   // 4. Statut d'approbation
   if (approved) {
-    console.log(`  ${c.green}âœ“${c.reset}  Statut worker         ${c.green}${c.bold}APPROUVÃ‰${c.reset} â€” infÃ©rence active`);
+    console.log(`  ${c.green}Ã¢Å“â€œ${c.reset}  Statut worker         ${c.green}${c.bold}APPROUVÃƒâ€°${c.reset} Ã¢â‚¬â€ infÃƒÂ©rence active`);
   } else {
-    console.log(`  ${c.yellow}âš ${c.reset}  Statut worker         ${c.yellow}EN ATTENTE${c.reset} â€” approuvez "${config.hostname}" dans le dashboard`);
+    console.log(`  ${c.yellow}Ã¢Å¡Â ${c.reset}  Statut worker         ${c.yellow}EN ATTENTE${c.reset} Ã¢â‚¬â€ approuvez "${config.hostname}" dans le dashboard`);
   }
 
-  console.log(`  ${'â”€'.repeat(50)}`);
+  console.log(`  ${'Ã¢â€â‚¬'.repeat(50)}`);
   console.log('');
-  log.info(`Agent actif. Ctrl+C pour arrÃªter.`);
+  log.info(`Agent actif. Ctrl+C pour arrÃƒÂªter.`);
 
   if (!approved) {
-    log.warn(`En attente d'approbation admin. Le worker "${c.bold}${config.hostname}${c.reset}" apparaÃ®t dans la section "Worker Approvals" du dashboard.`);
+    log.warn(`En attente d'approbation admin. Le worker "${c.bold}${config.hostname}${c.reset}" apparaÃƒÂ®t dans la section "Worker Approvals" du dashboard.`);
   }
 
-  // â”€â”€ Boucle heartbeat â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢â€â‚¬Ã¢â€â‚¬ Boucle heartbeat Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   setInterval(heartbeat, HEARTBEAT_MS);
 }
 
-// â”€â”€â”€ UDP Auto-Discovery â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Ã‰coute les broadcasts UDP du LB (port 8888) et stocke l'URL dÃ©couverte.
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ UDP Auto-Discovery Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// Ãƒâ€°coute les broadcasts UDP du LB (port 8888) et stocke l'URL dÃƒÂ©couverte.
 // Le SetupWizard interroge GET /discover sur localhost:8091 pour l'obtenir.
 
-// Tester une URL LB â€” retourne true si /api/status rÃ©pond
+// Tester une URL LB Ã¢â‚¬â€ retourne true si /api/status rÃƒÂ©pond
 function pingLb(url) {
   return new Promise((resolve) => {
     const parsed = new URL(`${url}/api/status`);
@@ -917,7 +1042,7 @@ function pingLb(url) {
 function startUdpDiscovery() {
   const sock = dgram.createSocket('udp4');
   sock.on('error', (e) => {
-    log.warn(`[UDP] Ã‰coute impossible: ${e.message}`);
+    log.warn(`[UDP] Ãƒâ€°coute impossible: ${e.message}`);
     sock.close();
   });
   sock.on('message', async (buf) => {
@@ -925,30 +1050,30 @@ function startUdpDiscovery() {
       const msg = JSON.parse(buf.toString());
       if (msg.type !== 'lb_announce') return;
 
-      // Nouveau format : urls[] (tableau) ou ancien format : url (chaÃ®ne)
+      // Nouveau format : urls[] (tableau) ou ancien format : url (chaÃƒÂ®ne)
       const candidates = Array.isArray(msg.urls) ? msg.urls : (msg.url ? [msg.url] : []);
       if (candidates.length === 0) return;
 
-      // DÃ©jÃ  un LB confirmÃ© â€” ignorer
+      // DÃƒÂ©jÃƒÂ  un LB confirmÃƒÂ© Ã¢â‚¬â€ ignorer
       if (discoveredLbUrl) return;
 
-      // Tester chaque IP dans l'ordre â€” LAN d'abord (le LB les envoie dÃ©jÃ  triÃ©es)
+      // Tester chaque IP dans l'ordre Ã¢â‚¬â€ LAN d'abord (le LB les envoie dÃƒÂ©jÃƒÂ  triÃƒÂ©es)
       for (const url of candidates) {
         const ok = await pingLb(url);
         if (ok) {
           discoveredLbUrl = url;
-          log.info(`[UDP] LB joignable â†’ ${url}`);
+          log.info(`[UDP] LB joignable Ã¢â€ â€™ ${url}`);
           break;
         }
       }
     } catch { /* ignore malformed packets */ }
   });
   sock.bind(UDP_ANNOUNCE_PORT, '0.0.0.0', () => {
-    log.info(`[UDP] Ã‰coute auto-discovery sur port ${UDP_ANNOUNCE_PORT}`);
+    log.info(`[UDP] Ãƒâ€°coute auto-discovery sur port ${UDP_ANNOUNCE_PORT}`);
   });
 }
 
-// â”€â”€â”€ Graceful Shutdown â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Graceful Shutdown Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 process.on('SIGINT',  () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
@@ -956,27 +1081,28 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 async function shutdown(signal) {
   _clearStatus();
   console.log('');
-  log.warn(`Signal ${signal} reÃ§u â€” arrÃªt propre...`);
+  log.warn(`Signal ${signal} reÃƒÂ§u Ã¢â‚¬â€ arrÃƒÂªt propre...`);
   if (ollamaProc) {
     ollamaProc.kill('SIGTERM');
-    log.info('Processus Ollama gÃ©rÃ© par l\'agent arrÃªtÃ©.');
+    log.info('Processus Ollama gÃƒÂ©rÃƒÂ© par l\'agent arrÃƒÂªtÃƒÂ©.');
   }
   process.exit(0);
 }
 
-// â”€â”€â”€ Unhandled errors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Unhandled errors Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
 process.on('unhandledRejection', (err) => {
-  log.error('Rejet non gÃ©rÃ©:', err?.message || err);
+  log.error('Rejet non gÃƒÂ©rÃƒÂ©:', err?.message || err);
 });
 process.on('uncaughtException', (err) => {
-  log.error('Exception non capturÃ©e:', err.message);
+  log.error('Exception non capturÃƒÂ©e:', err.message);
 });
 
 main().catch(err => {
   console.error('[FATAL]', err);
   process.exit(1);
 });
+
 
 
 

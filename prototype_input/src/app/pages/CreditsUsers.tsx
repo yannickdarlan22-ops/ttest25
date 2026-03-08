@@ -85,7 +85,7 @@ export function CreditsUsers() {
             <span className="text-sm text-[#6B7280]">Avg Credits/User</span>
           </div>
           <div className="text-3xl text-[#111827]">
-            {Math.round(totalCreditsToday / totalActiveUsers).toLocaleString()}
+            {totalActiveUsers > 0 ? Math.round(totalCreditsToday / totalActiveUsers).toLocaleString() : "0"}
           </div>
         </div>
       </div>

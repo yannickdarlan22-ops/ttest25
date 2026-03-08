@@ -40,7 +40,7 @@ export function Workers() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 8000);
+    const t = setInterval(load, 1000);
     return () => clearInterval(t);
   }, []);
 
@@ -58,7 +58,8 @@ export function Workers() {
   }
 
   const pending  = workers.filter(w => (w._rawStatus || w.status || "").toLowerCase() === "pending");
-  const active   = workers.filter(w => (w._rawStatus || w.status || "").toLowerCase() !== "pending");
+  const archived = workers.filter(w => ["ejected","rejected"].includes((w._rawStatus || w.status || "").toLowerCase()));
+  const active   = workers.filter(w => !["pending","ejected","rejected"].includes((w._rawStatus || w.status || "").toLowerCase()));
 
   return (
     <div className="p-6 space-y-6">
@@ -86,7 +87,7 @@ export function Workers() {
                   <div>
                     <div className="font-semibold text-[#111827] text-sm">{w.name || w.hostname}</div>
                     <div className="text-xs text-[#6B7280] font-mono">{w.id}</div>
-                    <div className="text-xs text-[#9CA3AF] mt-0.5">{w.platform} · {w.ip_address}</div>
+                    <div className="text-xs text-[#9CA3AF] mt-0.5">{w.platform} · {w.networkType?.toUpperCase?.() || "WAN"} · {w.ip_address || "N/A"} · MAC {w.mac_address || "N/A"}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -103,6 +104,23 @@ export function Workers() {
                     <XCircle size={13} /> Refuser
                   </button>
                 </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {archived.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-[#374151] uppercase tracking-widest mb-3">Workers archivés ({archived.length})</h2>
+          <div className="space-y-2">
+            {archived.map(w => (
+              <div key={w.id} className="flex items-center justify-between bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-3">
+                <div>
+                  <div className="font-semibold text-[#111827] text-sm">{w.name || w.hostname}</div>
+                  <div className="text-[10px] text-[#9CA3AF] font-mono">{w.id}</div>
+                </div>
+                <button onClick={() => handleApprove(w.id)} className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold">Réactiver</button>
               </div>
             ))}
           </div>
@@ -172,7 +190,7 @@ export function Workers() {
               {/* Ollama + models */}
               <div className="flex-shrink-0 mx-4 text-center">
                 <div className={`text-xs font-semibold ${w.ollamaRunning ? "text-emerald-600" : "text-[#9CA3AF]"}`}>
-                  {w.ollamaRunning ? "🤖 Ollama actif" : "🤖 Ollama arrêté"}
+                  {(w.ollamaRunning ?? w._ollamaRunning) ? "🤖 Ollama actif" : "🤖 Ollama arrêté"}
                 </div>
                 <div className="text-[10px] text-[#9CA3AF] mt-0.5">
                   {(w.loadedModels || []).slice(0, 2).join(", ") || "—"}

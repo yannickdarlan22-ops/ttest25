@@ -1,59 +1,50 @@
-use tauri::Manager;
-use tauri_plugin_shell::ShellExt;
-use tauri_plugin_shell::process::CommandChild;
-use std::sync::{Arc, Mutex};
+﻿use std::path::PathBuf;
+use std::process::Command;
 
-pub struct LbServer(pub Arc<Mutex<Option<CommandChild>>>);
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+fn find_sidecar(base: &PathBuf) -> Option<PathBuf> {
+    for name in ["lb-server.exe", "lb-server-x86_64-pc-windows-msvc.exe"] {
+        let p = base.join(name);
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+fn spawn_hidden(path: &PathBuf) {
+    let mut cmd = Command::new(path);
+    cmd.current_dir(path.parent().unwrap_or(path.as_path()));
+
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let _ = cmd.spawn();
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
         .plugin(
             tauri_plugin_log::Builder::default()
                 .level(log::LevelFilter::Info)
                 .build(),
         )
-        .setup(|app| {
-            // Tuer tout lb-server zombie d'une session précédente
-            let _ = std::process::Command::new("taskkill")
-                .args(["/F", "/IM", "lb-server.exe"])
-                .output();
+        .setup(|_app| {
+            let _ = Command::new("taskkill").args(["/F", "/IM", "lb-server.exe"]).output();
+            std::thread::sleep(std::time::Duration::from_millis(600));
 
-            // Laisser le port se libérer
-            std::thread::sleep(std::time::Duration::from_millis(800));
-
-            // Démarrer lb-server comme sidecar
-            match app.shell().sidecar("lb-server") {
-                Ok(sidecar) => {
-                    match sidecar.spawn() {
-                        Ok((_rx, child)) => {
-                            app.manage(LbServer(Arc::new(Mutex::new(Some(child)))));
-                        }
-                        Err(e) => {
-                            eprintln!("[lb-server] Erreur spawn: {e}");
-                            app.manage(LbServer(Arc::new(Mutex::new(None))));
-                        }
-                    }
-                }
-                Err(e) => {
-                    eprintln!("[lb-server] Sidecar introuvable: {e}");
-                    app.manage(LbServer(Arc::new(Mutex::new(None))));
-                }
+            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            let dir = exe.parent().ok_or("exe parent introuvable")?.to_path_buf();
+            if let Some(sidecar) = find_sidecar(&dir) {
+                spawn_hidden(&sidecar);
             }
-
             Ok(())
-        })
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Destroyed = event {
-                let arc = window.state::<LbServer>().0.clone();
-                if let Ok(mut guard) = arc.lock() {
-                    let maybe_child: Option<CommandChild> = guard.take();
-                    if let Some(child) = maybe_child {
-                        let _ = child.kill();
-                    }
-                };
-            }
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
