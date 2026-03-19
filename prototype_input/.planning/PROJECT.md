@@ -23,11 +23,11 @@ Le pipeline end-to-end LB → Worker → Ollama doit fonctionner de manière fia
 
 ### Active (Milestone v2.0 — Fiabilisation)
 
-- [ ] Crashes runtime `liveApi.ts` corrigés (API_BASE, put)
-- [ ] Page Worker Detail fonctionnelle de bout en bout
-- [ ] Connexion worker ↔ LB stable (registration, heartbeat, statut)
-- [ ] Auth gate et credit gate audités et fiabilisés
-- [ ] Schéma DB et migrations vérifiés (pas de silence sur erreur critique)
+- ✓ Crashes runtime `liveApi.ts` corrigés (API_BASE, put) — Validated in Phase 01
+- ✓ Page Worker Detail fonctionnelle de bout en bout — Validated in Phase 01
+- ✓ Connexion worker ↔ LB stable (registration, heartbeat, statut) — Validated in Phase 02
+- ✓ Auth gate et credit gate audités et fiabilisés — Validated in Phase 03
+- ✓ Schéma DB et migrations vérifiés (pas de silence sur erreur critique) — Validated in Phase 03
 
 ### Out of Scope
 
@@ -59,7 +59,7 @@ Codebase mappée (2026-03-19) — voir `.planning/codebase/`. Bugs critiques ide
 | SQLite via node:sqlite (Node 22+) | Zéro compilation native | ✓ Good |
 | Worker ID = SHA256(mac:hostname:token) | Déterministe, lié à la machine | ✓ Good |
 | Polling frontend (pas WebSocket) | Simplicité pour prototype | — Pending |
-| Migrations try/catch silencieux | Pragmatique mais fragile | ⚠️ Revisit |
+| Migrations try/catch silencieux | Pragmatique mais fragile | ✓ Fixed Phase 03 |
 
 ---
-*Last updated: 2026-03-19 after milestone v2.0 start — fiabilisation pipeline*
+*Last updated: 2026-03-19 — Phase 03 complete, all v2.0 milestone requirements validated*
