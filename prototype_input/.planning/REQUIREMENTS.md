@@ -35,9 +35,9 @@
 
 ### DB & Migrations (DB)
 
-- [ ] **DB-01**: Les migrations ALTER TABLE critiques sont vérifiées au démarrage (log si échec)
-- [ ] **DB-02**: Le schéma DB final correspond aux colonnes utilisées dans les requêtes actives
-- [ ] **DB-03**: Aucune colonne référencée en code n'est absente du schéma
+- [x] **DB-01**: Les migrations ALTER TABLE critiques sont vérifiées au démarrage (log si échec)
+- [x] **DB-02**: Le schéma DB final correspond aux colonnes utilisées dans les requêtes actives
+- [x] **DB-03**: Aucune colonne référencée en code n'est absente du schéma
 
 ## v3 Requirements (Deferred)
 
@@ -81,9 +81,9 @@
 | AUTH-02 | Phase 3 | Complete |
 | AUTH-03 | Phase 3 | Complete |
 | AUTH-04 | Phase 3 | Complete |
-| DB-01 | Phase 3 | Pending |
-| DB-02 | Phase 3 | Pending |
-| DB-03 | Phase 3 | Pending |
+| DB-01 | Phase 3 | Complete |
+| DB-02 | Phase 3 | Complete |
+| DB-03 | Phase 3 | Complete |
 
 **Coverage:**
 - v2 requirements: 18 total
