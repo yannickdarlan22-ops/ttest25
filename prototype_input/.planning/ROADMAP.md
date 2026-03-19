@@ -55,7 +55,10 @@ Plans:
   2. Une requete d'inference avec une API key ayant 0 credits disponibles est rejetee avant d'etre routee vers un worker
   3. L'endpoint PUT /api/users/:id/credits met a jour le solde correctement — la fonction updateUserCredits() s'execute sans ReferenceError
   4. Au demarrage du LB server, une migration ALTER TABLE qui echoue produit un message de log visible (warn ou error) et n'est plus silencieuse
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 03-01-PLAN.md — Fix silent DB migration catch blocks (DB-01) + verify schema-code alignment (DB-02, DB-03)
+- [ ] 03-02-PLAN.md — Audit auth gates and credit logic (AUTH-01, AUTH-02, AUTH-03, AUTH-04)
 
 ---
 
@@ -65,7 +68,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Frontend Crashes + Worker Detail | 2/3 | Gap closure pending | - |
 | 2. Connectivite Worker-LB | 2/2 | Complete   | 2026-03-19 |
-| 3. Auth, Credits et DB | 0/? | Not started | - |
+| 3. Auth, Credits et DB | 0/2 | Not started | - |
 
 ---
 
