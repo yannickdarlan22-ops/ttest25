@@ -9,48 +9,49 @@
 
 ## Phases
 
-- [x] **Phase 1: Frontend Crashes + Worker Detail** — Éliminer les crashes runtime de liveApi.ts et rendre la page Worker Detail fonctionnelle de bout en bout (completed 2026-03-19)
-- [ ] **Phase 2: Connectivité Worker-LB** — Stabiliser le pipeline registration / heartbeat / offline detection entre worker agents et le LB server
-- [ ] **Phase 3: Auth, Credits et DB** — Fiabiliser les gates d'authentification, la déduction de crédits et les migrations DB
+- [ ] **Phase 1: Frontend Crashes + Worker Detail** — Eliminer les crashes runtime de liveApi.ts et rendre la page Worker Detail fonctionnelle de bout en bout
+- [ ] **Phase 2: Connectivite Worker-LB** — Stabiliser le pipeline registration / heartbeat / offline detection entre worker agents et le LB server
+- [ ] **Phase 3: Auth, Credits et DB** — Fiabiliser les gates d'authentification, la deduction de credits et les migrations DB
 
 ---
 
 ## Phase Details
 
 ### Phase 1: Frontend Crashes + Worker Detail
-**Goal**: L'interface admin ne crash plus au chargement des pages workers — toutes les fonctions de liveApi.ts référencent des symboles définis et la page Worker Detail affiche des données réelles.
+**Goal**: L'interface admin ne crash plus au chargement des pages workers — toutes les fonctions de liveApi.ts referent des symboles definis et la page Worker Detail affiche des donnees reelles.
 **Depends on**: Nothing (first phase)
 **Requirements**: CRASH-01, CRASH-02, CRASH-03, DETAIL-01, DETAIL-02, DETAIL-03, DETAIL-04
 **Success Criteria** (what must be TRUE):
-  1. Naviguer vers la page Worker Detail d'un worker existant n'émet aucun ReferenceError dans la console et affiche la page complète
-  2. Les métriques CPU / RAM / GPU d'un worker sont visibles et correspondent aux valeurs retournées par GET /api/workers/:id
-  3. Le badge de statut (online / offline / pending) sur la page Worker Detail reflète l'état courant du worker dans la base
-  4. La liste des dernières requêtes (last_requests) est affichée sans erreur sur la page Worker Detail
-**Plans:** 2/2 plans complete
+  1. Naviguer vers la page Worker Detail d'un worker existant n'emet aucun ReferenceError dans la console et affiche la page complete
+  2. Les metriques CPU / RAM / GPU d'un worker sont visibles et correspondent aux valeurs retournees par GET /api/workers/:id
+  3. Le badge de statut (online / offline / pending) sur la page Worker Detail reflete l'etat courant du worker dans la base
+  4. La liste des dernieres requetes (last_requests) est affichee sans erreur sur la page Worker Detail
+**Plans:** 3 plans (2 complete, 1 gap closure)
 Plans:
-- [ ] 01-01-PLAN.md — Fix liveApi.ts runtime crashes (API_BASE, put(), full symbol audit)
-- [ ] 01-02-PLAN.md — Verify Worker Detail end-to-end (metrics, status, last requests)
+- [x] 01-01-PLAN.md — Fix liveApi.ts runtime crashes (API_BASE, put(), full symbol audit)
+- [x] 01-02-PLAN.md — Verify Worker Detail end-to-end (metrics, status, last requests)
+- [ ] 01-03-PLAN.md — Gap closure: fix worker. -> effectiveWorker. in Models/Logs/Chaos tabs
 
-### Phase 2: Connectivité Worker-LB
-**Goal**: Un worker agent peut s'enregistrer, être approuvé, et maintenir son statut online/offline de manière fiable — sans désynchronisation d'identifiant entre server.js et agent.js.
+### Phase 2: Connectivite Worker-LB
+**Goal**: Un worker agent peut s'enregistrer, etre approuve, et maintenir son statut online/offline de maniere fiable — sans desynchronisation d'identifiant entre server.js et agent.js.
 **Depends on**: Phase 1
 **Requirements**: CONN-01, CONN-02, CONN-03, CONN-04
 **Success Criteria** (what must be TRUE):
-  1. Un nouveau worker agent peut s'enregistrer auprès du LB et apparaître avec le statut "pending" dans le dashboard sans erreur
-  2. Après approbation manuelle, le worker maintient le statut "online" tant que ses heartbeats arrivent toutes les 4s
-  3. En arrêtant le processus agent, le worker passe au statut "offline" dans les 15 secondes dans le dashboard
-  4. L'ID worker calculé par server.js et l'ID calculé par agent.js pour la même machine sont identiques (aucun mismatch de registration)
+  1. Un nouveau worker agent peut s'enregistrer aupres du LB et apparaitre avec le statut "pending" dans le dashboard sans erreur
+  2. Apres approbation manuelle, le worker maintient le statut "online" tant que ses heartbeats arrivent toutes les 4s
+  3. En arretant le processus agent, le worker passe au statut "offline" dans les 15 secondes dans le dashboard
+  4. L'ID worker calcule par server.js et l'ID calcule par agent.js pour la meme machine sont identiques (aucun mismatch de registration)
 **Plans**: TBD
 
 ### Phase 3: Auth, Credits et DB
-**Goal**: Les gates d'accès (JWT admin + API key utilisateur) rejettent correctement les requêtes invalides, la déduction de crédits est fiable, et les migrations DB sont observables au démarrage.
+**Goal**: Les gates d'acces (JWT admin + API key utilisateur) rejettent correctement les requetes invalides, la deduction de credits est fiable, et les migrations DB sont observables au demarrage.
 **Depends on**: Phase 1
 **Requirements**: AUTH-01, AUTH-02, AUTH-03, AUTH-04, DB-01, DB-02, DB-03
 **Success Criteria** (what must be TRUE):
-  1. Une requête avec un JWT expiré ou invalide vers un endpoint admin retourne HTTP 401 et non une erreur 500 ou un accès non gardé
-  2. Une requête d'inférence avec une API key ayant 0 crédits disponibles est rejetée avant d'être routée vers un worker
-  3. L'endpoint PUT /api/users/:id/credits met à jour le solde correctement — la fonction updateUserCredits() s'exécute sans ReferenceError
-  4. Au démarrage du LB server, une migration ALTER TABLE qui échoue produit un message de log visible (warn ou error) et n'est plus silencieuse
+  1. Une requete avec un JWT expire ou invalide vers un endpoint admin retourne HTTP 401 et non une erreur 500 ou un acces non garde
+  2. Une requete d'inference avec une API key ayant 0 credits disponibles est rejetee avant d'etre routee vers un worker
+  3. L'endpoint PUT /api/users/:id/credits met a jour le solde correctement — la fonction updateUserCredits() s'execute sans ReferenceError
+  4. Au demarrage du LB server, une migration ALTER TABLE qui echoue produit un message de log visible (warn ou error) et n'est plus silencieuse
 **Plans**: TBD
 
 ---
@@ -59,8 +60,8 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Frontend Crashes + Worker Detail | 2/2 | Complete   | 2026-03-19 |
-| 2. Connectivité Worker-LB | 0/? | Not started | - |
+| 1. Frontend Crashes + Worker Detail | 2/3 | Gap closure pending | - |
+| 2. Connectivite Worker-LB | 0/? | Not started | - |
 | 3. Auth, Credits et DB | 0/? | Not started | - |
 
 ---
