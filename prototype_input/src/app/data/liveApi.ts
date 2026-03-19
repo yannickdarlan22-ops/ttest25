@@ -61,6 +61,12 @@ function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+
+export function logoutAdmin() {
+  localStorage.removeItem(KEY_SESSION);
+  window.dispatchEvent(new Event("lb_auth_invalid"));
+}
+
 async function getJson(url: string) {
   try {
     const r = await fetch(url, { headers: { ...authHeaders() } });
@@ -117,13 +123,29 @@ function normalizeWorker(w: any) {
   const tokensPerSec = Number(w.tokens_per_sec ?? 0);
   const latencyP50 = Number(w.latency_p50 ?? 0);
 
+  const lastReqs = Array.isArray(w.last_requests) ? w.last_requests : [];
+  const durations = lastReqs.map(r => Number(r?.duration_ms || 0)).filter(x => x > 0).sort((a,b)=>a-b);
+  const p50d = durations.length ? durations[Math.floor((durations.length-1)*0.50)] : 0;
+  const p95d = durations.length ? durations[Math.floor((durations.length-1)*0.95)] : 0;
+  const derivedFromLastRequests = durations.length > 0;
+
   return {
     id: w.id,
     name: w.name || w.hostname || w.id,
     platform: (w.platform || "windows").toLowerCase().includes("win") ? "windows" : (w.platform || "").toLowerCase().includes("linux") ? "linux" : "mac",
     networkType: ((w.network_type || w.networkType || "wan") + "").toLowerCase() === "lan" ? "lan" : "wan",
     workerType: ((w.worker_type || w.workerType || "secondary") + "").toLowerCase() === "primary" ? "primary" : "secondary",
-    status: normalizeStatus(w.status),
+    status: (() => {
+      const base = normalizeStatus(w.status);
+      const online = !!w.online;
+      if (!online) {
+        // If the agent is not actively heartbeating, show OFFLINE regardless of "approved".
+        return base === "crashed" ? "crashed" : "offline";
+      }
+      // Online: treat approved/pending as RUNNING once we have heartbeat.
+      if (base === "offline" || base === "starting") return "running";
+      return base;
+    })(),
     cpu: Math.round(cpu),
     ram: Math.round(ram),
     ramAvailable: 0,
@@ -133,19 +155,26 @@ function normalizeWorker(w: any) {
     maxParallel: 4,
     tokensPerSec: Math.round(tokensPerSec),
     errorRate: 0,
-    latencyP50: Math.round(latencyP50),
-    latencyP95: Math.round(latencyP50),
-    latencyP99: Math.round(latencyP50),
+    latencyP50: Math.round(derivedFromLastRequests ? p50d : latencyP50),
+    latencyP95: Math.round(derivedFromLastRequests ? p95d : latencyP50),
+    latencyP99: Math.round(derivedFromLastRequests ? p95d : latencyP50),
     latencyToLb: 0,
     loadedModels: Array.isArray(w.models) ? w.models : (Array.isArray(w.ollama_models) ? w.ollama_models : (Array.isArray(w.loaded_models) ? w.loaded_models : [])),
     diskModels: Array.isArray(w.disk_models) ? w.disk_models : [],
     profile: "balanced",
     lastHeartbeat: String(w.last_seen || "n/a"),
+    lastRequests: Array.isArray(w.last_requests) ? w.last_requests : [],
     _rawStatus: w.status,
-    _stableOnline: !!w.online || ((Date.now()/1000 - Number(w.last_seen||0)) < 8),
+    _stableOnline: !!w.online,
     _ollamaPath: w.ollama_path,
     _ollamaRunning: !!w.ollama_running,
     last_seen_ts: Number(w.last_seen || 0),
+    lastSeenAgeSec: (() => {
+      const ts = Number(w.last_seen || 0);
+      if (!ts) return null;
+      const age = (Date.now()/1000) - ts;
+      return age < 0 ? 0 : Math.round(age);
+    })(),
     ollamaRunning: !!w.ollama_running,
     ip_address: w.ip_address || w.ip || w.last_ip || "N/A",
     mac_address: w.mac_address || w.mac || "N/A",
@@ -168,6 +197,20 @@ export async function getWorkers() {
   } catch {
     return EMPTY_WORKERS;
   }
+}
+
+
+export async function getWorkerDetail(workerId: string) {
+  const res = await fetch(`${API}/workers/${encodeURIComponent(workerId)}`, {
+    headers: authHeaders(),
+  });
+  if (res.status === 401) {
+    window.dispatchEvent(new Event("lb_auth_invalid"));
+    throw new Error("Unauthorized");
+  }
+  if (!res.ok) throw new Error(`Failed to fetch worker ${workerId}`);
+  const w = await res.json();
+  return normalizeWorker(w);
 }
 
 export async function getStats() {
@@ -201,6 +244,16 @@ export async function updateConfig(next: LbConfig) {
 async function post(url: string, body: any = {}) {
   const r = await fetch(url, {
     method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json().catch(() => ({}));
+}
+
+async function put(url: string, body: any = {}) {
+  const r = await fetch(url, {
+    method: "PUT",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
   });
@@ -309,5 +362,7 @@ export async function resetAdminPasswordLocal(username: string, newPassword: str
 export async function updateUserCredits(id: string, credits: number) {
   return put(`${API}/users/${id}/credits`, { credits });
 }
+
+
 
 
