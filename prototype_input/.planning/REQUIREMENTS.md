@@ -21,10 +21,10 @@
 
 ### Connexion Worker ↔ LB (CONN)
 
-- [ ] **CONN-01**: Un worker peut s'enregistrer et être approuvé sans erreur
+- [x] **CONN-01**: Un worker peut s'enregistrer et être approuvé sans erreur
 - [ ] **CONN-02**: Le heartbeat worker maintient le statut "online" correctement
 - [ ] **CONN-03**: Un worker non-heartbeating passe offline après 15s (WORKER_OFFLINE_AFTER_MS)
-- [ ] **CONN-04**: La formule worker ID est identique dans server.js et agent.js (SHA256)
+- [x] **CONN-04**: La formule worker ID est identique dans server.js et agent.js (SHA256)
 
 ### Auth & Credits Gate (AUTH)
 
@@ -73,10 +73,10 @@
 | DETAIL-02 | Phase 1 | Complete |
 | DETAIL-03 | Phase 1 | Complete |
 | DETAIL-04 | Phase 1 | Complete |
-| CONN-01 | Phase 2 | Pending |
+| CONN-01 | Phase 2 | Complete |
 | CONN-02 | Phase 2 | Pending |
 | CONN-03 | Phase 2 | Pending |
-| CONN-04 | Phase 2 | Pending |
+| CONN-04 | Phase 2 | Complete |
 | AUTH-01 | Phase 3 | Pending |
 | AUTH-02 | Phase 3 | Pending |
 | AUTH-03 | Phase 3 | Pending |

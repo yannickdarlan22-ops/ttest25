@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-03-19T02:57:21.689Z"
+last_updated: "2026-03-19T03:29:17.613Z"
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 5
+  completed_plans: 4
 ---
 
 # STATE — AI Fleet Control
@@ -23,15 +23,15 @@ progress:
 
 ## Current Position
 
-Phase: 01 (audit-ux-rapide) — EXECUTING
-Plan: 1 of 3
+Phase: 02 (connectivite-worker-lb) — EXECUTING
+Plan: 2 of 2
 
 ## Phase Summary
 
 | Phase | Goal (short) | Status |
 |-------|--------------|--------|
 | 1 — Frontend Crashes + Worker Detail | Fix liveApi.ts crashes, unblock Worker Detail page | COMPLETE (2/2 plans done) |
-| 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | Not started |
+| 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | IN PROGRESS (1/2 plans done) |
 | 3 — Auth, Credits et DB | Harden auth gates, fix credits, surface DB migration errors | Not started |
 
 ---
@@ -43,7 +43,8 @@ Plan: 1 of 3
 - `liveApi.ts:204` — `API_BASE` undefined → ReferenceError on any Worker Detail load — **FIXED (01-01, b4ea9ad)**
 - `liveApi.ts:353` — `put()` undefined → ReferenceError on updateUserCredits() — **FIXED (01-01, b4ea9ad)**
 - `server.js:56-68` — DB migrations in bare `try/catch {}` — failures are invisible
-- `makeWorkerId()` (server.js) vs `deriveWorkerId()` (agent.js) — same contract, no test — fragile
+- `makeWorkerId()` (server.js) vs `deriveWorkerId()` (agent.js) — same contract, no test — fragile — **VERIFIED IDENTICAL (02-01, 207c13f)**
+- `agent.js:619` — `res.body?.approved` undefined in register response → approved always false — **FIXED (02-01, 207c13f)**
 
 ### Key Technical Constraints
 
@@ -71,12 +72,13 @@ Plan: 1 of 3
 | Add put() as named function mirroring post() | Consistent with existing codebase HTTP helper pattern; updateUserCredits() call site unchanged | 2026-03-19 |
 | No code changes in Plan 02 | All four DETAIL requirements already satisfied by Plan 01 fixes — verified via grep and vite build | 2026-03-19 |
 | TypeScript check via vite build | Project has no tsconfig.json or standalone tsc — vite build (esbuild) is the compilation mechanism | 2026-03-19 |
+| Server authoritative for register response shape | agent.js reads status field (not approved boolean) from register response; heartbeat response correctly uses approved boolean | 2026-03-19 |
 
 ---
 
 ## Blockers
 
-None at start. Known risk: worker ID formula mismatch (CONN-04) requires side-by-side comparison of server.js and agent.js — may surface deeper divergence.
+None. CONN-04 risk resolved — formulas were already identical, no divergence found.
 
 ---
 
