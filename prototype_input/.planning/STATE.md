@@ -1,3 +1,16 @@
+---
+gsd_state_version: 1.0
+milestone: v2.0
+milestone_name: milestone
+status: unknown
+last_updated: "2026-03-19T01:59:36.331Z"
+progress:
+  total_phases: 3
+  completed_phases: 0
+  total_plans: 2
+  completed_plans: 1
+---
+
 # STATE — AI Fleet Control
 
 ## Project Reference
@@ -10,24 +23,14 @@
 
 ## Current Position
 
-**Current phase:** Phase 1 — Frontend Crashes + Worker Detail
-**Current plan:** None (not started)
-**Phase status:** Not started
-**Milestone status:** Not started
-
-```
-Progress: [ Phase 1 ] → [ Phase 2 ] → [ Phase 3 ]
-              ^
-           (start here)
-```
-
----
+Phase: 01 (audit-ux-rapide) — EXECUTING
+Plan: 2 of 2
 
 ## Phase Summary
 
 | Phase | Goal (short) | Status |
 |-------|--------------|--------|
-| 1 — Frontend Crashes + Worker Detail | Fix liveApi.ts crashes, unblock Worker Detail page | Not started |
+| 1 — Frontend Crashes + Worker Detail | Fix liveApi.ts crashes, unblock Worker Detail page | In progress (plan 1/2 done) |
 | 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | Not started |
 | 3 — Auth, Credits et DB | Harden auth gates, fix credits, surface DB migration errors | Not started |
 
@@ -37,8 +40,8 @@ Progress: [ Phase 1 ] → [ Phase 2 ] → [ Phase 3 ]
 
 ### Known Critical Bugs (pre-existing, from codebase analysis)
 
-- `liveApi.ts:204` — `API_BASE` undefined → ReferenceError on any Worker Detail load
-- `liveApi.ts:353` — `put()` undefined → ReferenceError on updateUserCredits()
+- `liveApi.ts:204` — `API_BASE` undefined → ReferenceError on any Worker Detail load — **FIXED (01-01, b4ea9ad)**
+- `liveApi.ts:353` — `put()` undefined → ReferenceError on updateUserCredits() — **FIXED (01-01, b4ea9ad)**
 - `server.js:56-68` — DB migrations in bare `try/catch {}` — failures are invisible
 - `makeWorkerId()` (server.js) vs `deriveWorkerId()` (agent.js) — same contract, no test — fragile
 
@@ -64,6 +67,8 @@ Progress: [ Phase 1 ] → [ Phase 2 ] → [ Phase 3 ]
 | Phase 1 = CRASH + DETAIL together | DETAIL-01..04 are directly unblocked by fixing CRASH-01..03 — same file, same delivery boundary | 2026-03-19 |
 | Phase 2 independent of Phase 3 | CONN fixes (server.js + agent.js behavior) do not depend on auth/DB fixes | 2026-03-19 |
 | Phase 3 depends on Phase 1 only | Auth gate relies on updateUserCredits() (fixed in Phase 1 via CRASH-02) | 2026-03-19 |
+| Use API not API_BASE in getWorkerDetail() | API already contains /api path prefix — API_BASE was never defined | 2026-03-19 |
+| Add put() as named function mirroring post() | Consistent with existing codebase HTTP helper pattern; updateUserCredits() call site unchanged | 2026-03-19 |
 
 ---
 
@@ -76,6 +81,7 @@ None at start. Known risk: worker ID formula mismatch (CONN-04) requires side-by
 ## Session Continuity
 
 To resume work:
+
 1. Read `.planning/ROADMAP.md` to confirm current phase
 2. Read `.planning/phases/` for active plan (if any)
 3. Check phase status in progress table above

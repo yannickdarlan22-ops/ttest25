@@ -26,7 +26,7 @@
   2. Les métriques CPU / RAM / GPU d'un worker sont visibles et correspondent aux valeurs retournées par GET /api/workers/:id
   3. Le badge de statut (online / offline / pending) sur la page Worker Detail reflète l'état courant du worker dans la base
   4. La liste des dernières requêtes (last_requests) est affichée sans erreur sur la page Worker Detail
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 Plans:
 - [ ] 01-01-PLAN.md — Fix liveApi.ts runtime crashes (API_BASE, put(), full symbol audit)
 - [ ] 01-02-PLAN.md — Verify Worker Detail end-to-end (metrics, status, last requests)
@@ -59,7 +59,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Frontend Crashes + Worker Detail | 0/2 | Planning complete | - |
+| 1. Frontend Crashes + Worker Detail | 1/2 | In Progress|  |
 | 2. Connectivité Worker-LB | 0/? | Not started | - |
 | 3. Auth, Credits et DB | 0/? | Not started | - |
 

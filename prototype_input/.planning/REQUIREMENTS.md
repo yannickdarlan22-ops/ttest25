@@ -8,9 +8,9 @@
 
 ### Crashes Runtime (CRASH)
 
-- [ ] **CRASH-01**: `getWorkerDetail()` ne crash plus — `API_BASE` remplacé par `API` (liveApi.ts:204)
-- [ ] **CRASH-02**: `updateUserCredits()` ne crash plus — `put()` défini ou remplacé (liveApi.ts:353)
-- [ ] **CRASH-03**: Toute fonction dans `liveApi.ts` référence uniquement des symboles définis
+- [x] **CRASH-01**: `getWorkerDetail()` ne crash plus — `API_BASE` remplacé par `API` (liveApi.ts:204)
+- [x] **CRASH-02**: `updateUserCredits()` ne crash plus — `put()` défini ou remplacé (liveApi.ts:353)
+- [x] **CRASH-03**: Toute fonction dans `liveApi.ts` référence uniquement des symboles définis
 
 ### Worker Detail (DETAIL)
 
@@ -66,9 +66,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CRASH-01 | Phase 1 | Pending |
-| CRASH-02 | Phase 1 | Pending |
-| CRASH-03 | Phase 1 | Pending |
+| CRASH-01 | Phase 1 | Complete |
+| CRASH-02 | Phase 1 | Complete |
+| CRASH-03 | Phase 1 | Complete |
 | DETAIL-01 | Phase 1 | Pending |
 | DETAIL-02 | Phase 1 | Pending |
 | DETAIL-03 | Phase 1 | Pending |
