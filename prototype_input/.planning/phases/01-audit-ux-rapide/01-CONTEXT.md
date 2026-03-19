@@ -1,35 +1,57 @@
-# Phase 1: Audit UX rapide - Context
+# Phase 1: Frontend Crashes + Worker Detail — Context
 
 **Gathered:** 2026-03-19
 **Status:** Ready for planning
+**Milestone:** v2.0 — Fiabilisation (no UX changes)
 
 <domain>
 ## Phase Boundary
 
-Audit UX rapide des flows critiques LB + worker : parcourir chaque écran pour identifier les bloquants fonctionnels et UX. Produit une liste d'issues prioritisées. La correction des issues est dans les phases suivantes.
+Corriger les crashes runtime dans `liveApi.ts` et rendre la page Worker Detail fonctionnelle de bout en bout. Aucun changement UX — uniquement les bugs bloquants.
 
 **Scope confirmé :**
-- Dashboard LB complet (queues VIP/premium/free, alertes, statut global, WorkerCard grid, navigation)
-- Écran détail worker (WorkerDetail) — bug API_BASE connu à vérifier
+- Fix `API_BASE` undefined → `ReferenceError` au chargement de WorkerDetail
+- Fix `put()` undefined → `ReferenceError` sur updateUserCredits
+- Vérifier que TOUTES les fonctions de liveApi.ts référencent des symboles définis
+- Page Worker Detail : charge, affiche métriques, badge statut, dernières requêtes
+
+**Hors scope :**
+- Aucune modification UX (layout, couleurs, composants)
+- Aucune nouvelle feature
+- Autres fichiers que liveApi.ts et WorkerDetail.tsx sauf si directement bloquants
 
 </domain>
 
 <decisions>
 ## Implementation Decisions
 
-### Périmètre des flows à auditer
-- Dashboard LB **complet** — tous les éléments visibles : queues (QueuePill), alertes (AlertsHistory), statuts (StatusBadge), grille de workers (WorkerCard)
-- Navigation LB → détail worker (clic sur une card)
-- Écran WorkerDetail — onglets metrics, controls, models, latency, playbook, logs, chaos
+### Bug CRASH-01 — API_BASE undefined (liveApi.ts:204)
+- `getWorkerDetail()` utilise `API_BASE` qui n'est jamais déclaré dans le fichier
+- La constante correcte définie ligne 1 est `API = "http://127.0.0.1:8090/api"`
+- Fix : remplacer `${API_BASE}/api/workers/` par `${API}/workers/` (sans double /api)
+- Vérifier que l'URL finale est `http://127.0.0.1:8090/api/workers/:id`
 
-### Bug connu à documenter
-- `liveApi.ts` : `API_BASE` hardcodé à `http://127.0.0.1:8090/api` — à vérifier si c'est l'origine du crash sur WorkerDetail
-- Le STATE.md note : "worker detail cassé (API_BASE non défini)" — confirmer si le problème est API_BASE undefined ou hardcodé
+### Bug CRASH-02 — put() undefined (liveApi.ts:353)
+- `updateUserCredits()` appelle `put(url, body)` qui n'est jamais défini
+- Seules `post()` et `getJson()` existent comme helpers HTTP
+- Fix : implémenter `put()` en copiant le pattern de `post()` mais avec `method: "PUT"`
+- Alternative : remplacer l'appel par un `fetch` inline — moins propre, éviter
+- Préférer : ajouter `async function put(url, body)` dans le fichier, même pattern que `post()`
+
+### Bug CRASH-03 — Audit complet des symboles undefined
+- Scanner tout liveApi.ts pour tout symbole référencé mais non déclaré
+- Vérifier particulièrement les fonctions exportées non encore testées
+- Résultat attendu : zéro ReferenceError sur toute la surface de liveApi.ts
+
+### Worker Detail fonctionnel (DETAIL-01..04)
+- La page charge sans erreur → dépend de CRASH-01 (API_BASE fix)
+- Métriques CPU/RAM/GPU visibles → données viennent de normalizeWorker() → déjà implémenté, vérifié après fix crash
+- Badge statut correct → normalizeStatus() existe → vérifié après fix crash
+- last_requests affichées → déjà dans normalizeWorker() → vérifié après fix crash
 
 ### Claude's Discretion
-- Format de sortie de l'audit (liste brute, matrice priorité, ou rapport structuré)
-- Mode d'audit (revue code statique ou test app vivante)
-- Critère de fin de l'audit
+- Ordre des fixes dans les commits (suggéré : CRASH-01, CRASH-02, CRASH-03, puis verify DETAIL)
+- Nommage de la fonction `put()` (garder cohérent avec `post()`)
 
 </decisions>
 
@@ -38,59 +60,77 @@ Audit UX rapide des flows critiques LB + worker : parcourir chaque écran pour i
 
 **Downstream agents MUST read these before planning or implementing.**
 
-No external specs — requirements fully captured in decisions above.
+### Fichiers à modifier
+- `src/app/data/liveApi.ts` — source de tous les bugs (API_BASE, put, audit complet)
+- `src/app/pages/WorkerDetail.tsx` — page à vérifier après fix (ne pas modifier sauf si bloquant)
 
-### Requirements projet
-- `.planning/REQUIREMENTS.md` — Must-haves UX (écran détail fonctionnel, statuts clairs, états offline/stale explicites)
-- `.planning/STATE.md` — Blocages connus (worker detail cassé, instabilités LB/worker)
+### Contexte projet
+- `.planning/REQUIREMENTS.md` — CRASH-01..03, DETAIL-01..04
+- `.planning/STATE.md` — contexte, contraintes (no UX, commits atomiques)
+- `.planning/codebase/CONCERNS.md` — détail exact des bugs avec numéros de lignes
 
-### Code à auditer
-- `src/app/pages/WorkerDetail.tsx` — Écran détail worker avec onglets
-- `src/app/components/WorkerCard.tsx` — Card worker avec statut et métriques
-- `src/app/data/liveApi.ts` — API_BASE hardcodé, logique de polling
-- `src/app/components/StatusBadge.tsx` — Affichage des statuts
-- `src/app/components/QueuePill.tsx` — Affichage des queues
-- `src/app/pages/LoadBalancer.tsx` — Dashboard LB principal
+### Contexte codebase
+- `.planning/codebase/CONVENTIONS.md` — patterns à respecter (named exports, silent catch, etc.)
+- `.planning/codebase/ARCHITECTURE.md` — `normalizeWorker()` shape attendu
 
 </canonical_refs>
 
-<code_context>
-## Existing Code Insights
-
-### Reusable Assets
-- `StatusBadge` — badge coloré par statut (running/draining/crashed/offline/starting)
-- `QueuePill` — indicateur queue par tier (VIP/premium/free)
-- `WorkerCard` — card complète avec CPU/RAM/GPU, latences P50/P95/P99
-- `liveApi.ts` : `getWorkerDetail`, `getWorkers`, `sendWorkerCommand`
-
-### Established Patterns
-- Polling avec backoff exponentiel (WorkerDetail.tsx) — pattern à vérifier pour stabilité
-- Tabs via `activeTab` state (WorkerDetail) — 7 onglets actifs
-- Status colors hardcodés via `statusConfig` dans WorkerCard
-
-### Integration Points
-- `WorkerCard` → clic → navigate vers `/worker/:id` → `WorkerDetail`
-- `WorkerDetail` appelle `getWorkerDetail(workerId)` — dépend de l'API LB à `127.0.0.1:8090`
-
-</code_context>
-
 <specifics>
-## Specific Ideas
+## Specific Technical Details
 
-- Must-have critique : "Clic sur un worker ouvre un écran détail fonctionnel (pas d'erreur)" — c'est le premier bloquant à vérifier
-- Must-have : statut + métriques (CPU/RAM/GPU) visibles — WorkerCard les affiche déjà, vérifier si les valeurs sont correctes en prod
-- Must-have : états offline/stale explicites — `lastSeenAgeSec` existe dans WorkerCard, vérifier si l'UI le communique clairement
+### liveApi.ts ligne 204 (bug exact)
+```typescript
+// BUGGY — API_BASE n'existe pas
+const res = await fetch(`${API_BASE}/api/workers/${encodeURIComponent(workerId)}`, {
+
+// FIX — utiliser API (défini ligne 1 = "http://127.0.0.1:8090/api")
+const res = await fetch(`${API}/workers/${encodeURIComponent(workerId)}`, {
+```
+
+### liveApi.ts ligne 353 (bug exact)
+```typescript
+// BUGGY — put() n'existe pas
+export async function updateUserCredits(id: string, credits: number) {
+  return put(`${API}/users/${id}/credits`, { credits });
+}
+
+// FIX — ajouter put() comme post() mais method PUT, puis l'appel reste inchangé
+async function put(url: string, body: any = {}) {
+  const r = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json().catch(() => ({}));
+}
+```
+
+### Pattern post() existant (référence pour put())
+```typescript
+async function post(url: string, body: any = {}) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json().catch(() => ({}));
+}
+```
 
 </specifics>
 
 <deferred>
 ## Deferred Ideas
 
-None — discussion stayed within phase scope.
+- Tests automatisés pour liveApi.ts → Phase v3
+- Refactoring de l'API layer (TypeScript strict, élimination des any) → hors scope v2
+- Remplacement localStorage JWT par httpOnly cookie → hors scope v2
 
 </deferred>
 
 ---
 
-*Phase: 01-audit-ux-rapide*
-*Context gathered: 2026-03-19*
+*Phase: 01-frontend-crashes-worker-detail*
+*Context updated: 2026-03-19 — aligned with v2.0 milestone goals*
