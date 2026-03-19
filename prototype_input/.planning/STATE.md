@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-03-19T03:29:17.613Z"
+last_updated: "2026-03-19T03:32:33.654Z"
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # STATE — AI Fleet Control
@@ -23,15 +23,15 @@ progress:
 
 ## Current Position
 
-Phase: 02 (connectivite-worker-lb) — EXECUTING
-Plan: 2 of 2
+Phase: 03 (auth-credits-db) — NOT STARTED
+Plan: 1 of N
 
 ## Phase Summary
 
 | Phase | Goal (short) | Status |
 |-------|--------------|--------|
 | 1 — Frontend Crashes + Worker Detail | Fix liveApi.ts crashes, unblock Worker Detail page | COMPLETE (2/2 plans done) |
-| 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | IN PROGRESS (1/2 plans done) |
+| 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | COMPLETE (2/2 plans done) |
 | 3 — Auth, Credits et DB | Harden auth gates, fix credits, surface DB migration errors | Not started |
 
 ---
@@ -73,6 +73,7 @@ Plan: 2 of 2
 | No code changes in Plan 02 | All four DETAIL requirements already satisfied by Plan 01 fixes — verified via grep and vite build | 2026-03-19 |
 | TypeScript check via vite build | Project has no tsconfig.json or standalone tsc — vite build (esbuild) is the compilation mechanism | 2026-03-19 |
 | Server authoritative for register response shape | agent.js reads status field (not approved boolean) from register response; heartbeat response correctly uses approved boolean | 2026-03-19 |
+| No code changes in Plan 02-02 | All heartbeat and offline detection logic was already correct — two valid timestamp patterns (Pattern A ms, Pattern B seconds) coexist consistently | 2026-03-19 |
 
 ---
 
@@ -94,4 +95,5 @@ To resume work:
 ---
 
 *State initialized: 2026-03-19*
+*Last session: 2026-03-19T03:31:37Z — Completed 02-02-PLAN.md*
 *Milestone: v2.0 — Fiabilisation pipeline end-to-end*

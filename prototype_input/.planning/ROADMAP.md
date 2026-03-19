@@ -10,7 +10,7 @@
 ## Phases
 
 - [ ] **Phase 1: Frontend Crashes + Worker Detail** — Eliminer les crashes runtime de liveApi.ts et rendre la page Worker Detail fonctionnelle de bout en bout
-- [ ] **Phase 2: Connectivite Worker-LB** — Stabiliser le pipeline registration / heartbeat / offline detection entre worker agents et le LB server
+- [x] **Phase 2: Connectivite Worker-LB** — Stabiliser le pipeline registration / heartbeat / offline detection entre worker agents et le LB server (completed 2026-03-19)
 - [ ] **Phase 3: Auth, Credits et DB** — Fiabiliser les gates d'authentification, la deduction de credits et les migrations DB
 
 ---
@@ -41,7 +41,7 @@ Plans:
   2. Apres approbation manuelle, le worker maintient le statut "online" tant que ses heartbeats arrivent toutes les 4s
   3. En arretant le processus agent, le worker passe au statut "offline" dans les 15 secondes dans le dashboard
   4. L'ID worker calcule par server.js et l'ID calcule par agent.js pour la meme machine sont identiques (aucun mismatch de registration)
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 02-01-PLAN.md — Verify worker ID parity (CONN-04) and fix registration approval detection (CONN-01)
 - [ ] 02-02-PLAN.md — Audit heartbeat last_seen update (CONN-02) and offline detection arithmetic (CONN-03)
@@ -64,7 +64,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Frontend Crashes + Worker Detail | 2/3 | Gap closure pending | - |
-| 2. Connectivite Worker-LB | 0/2 | Planned | - |
+| 2. Connectivite Worker-LB | 2/2 | Complete   | 2026-03-19 |
 | 3. Auth, Credits et DB | 0/? | Not started | - |
 
 ---
