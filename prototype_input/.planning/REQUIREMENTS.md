@@ -14,10 +14,10 @@
 
 ### Worker Detail (DETAIL)
 
-- [ ] **DETAIL-01**: La page Worker Detail s'ouvre sans erreur pour tout worker existant
-- [ ] **DETAIL-02**: Métriques CPU/RAM/GPU affichées correctement depuis l'API
-- [ ] **DETAIL-03**: Statut online/offline/pending reflète l'état réel du worker
-- [ ] **DETAIL-04**: Dernières requêtes du worker affichées (last_requests)
+- [x] **DETAIL-01**: La page Worker Detail s'ouvre sans erreur pour tout worker existant
+- [x] **DETAIL-02**: Métriques CPU/RAM/GPU affichées correctement depuis l'API
+- [x] **DETAIL-03**: Statut online/offline/pending reflète l'état réel du worker
+- [x] **DETAIL-04**: Dernières requêtes du worker affichées (last_requests)
 
 ### Connexion Worker ↔ LB (CONN)
 
@@ -69,10 +69,10 @@
 | CRASH-01 | Phase 1 | Complete |
 | CRASH-02 | Phase 1 | Complete |
 | CRASH-03 | Phase 1 | Complete |
-| DETAIL-01 | Phase 1 | Pending |
-| DETAIL-02 | Phase 1 | Pending |
-| DETAIL-03 | Phase 1 | Pending |
-| DETAIL-04 | Phase 1 | Pending |
+| DETAIL-01 | Phase 1 | Complete |
+| DETAIL-02 | Phase 1 | Complete |
+| DETAIL-03 | Phase 1 | Complete |
+| DETAIL-04 | Phase 1 | Complete |
 | CONN-01 | Phase 2 | Pending |
 | CONN-02 | Phase 2 | Pending |
 | CONN-03 | Phase 2 | Pending |

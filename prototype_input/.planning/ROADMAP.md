@@ -9,7 +9,7 @@
 
 ## Phases
 
-- [ ] **Phase 1: Frontend Crashes + Worker Detail** — Éliminer les crashes runtime de liveApi.ts et rendre la page Worker Detail fonctionnelle de bout en bout
+- [x] **Phase 1: Frontend Crashes + Worker Detail** — Éliminer les crashes runtime de liveApi.ts et rendre la page Worker Detail fonctionnelle de bout en bout (completed 2026-03-19)
 - [ ] **Phase 2: Connectivité Worker-LB** — Stabiliser le pipeline registration / heartbeat / offline detection entre worker agents et le LB server
 - [ ] **Phase 3: Auth, Credits et DB** — Fiabiliser les gates d'authentification, la déduction de crédits et les migrations DB
 
@@ -26,7 +26,7 @@
   2. Les métriques CPU / RAM / GPU d'un worker sont visibles et correspondent aux valeurs retournées par GET /api/workers/:id
   3. Le badge de statut (online / offline / pending) sur la page Worker Detail reflète l'état courant du worker dans la base
   4. La liste des dernières requêtes (last_requests) est affichée sans erreur sur la page Worker Detail
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 01-01-PLAN.md — Fix liveApi.ts runtime crashes (API_BASE, put(), full symbol audit)
 - [ ] 01-02-PLAN.md — Verify Worker Detail end-to-end (metrics, status, last requests)
@@ -59,7 +59,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Frontend Crashes + Worker Detail | 1/2 | In Progress|  |
+| 1. Frontend Crashes + Worker Detail | 2/2 | Complete   | 2026-03-19 |
 | 2. Connectivité Worker-LB | 0/? | Not started | - |
 | 3. Auth, Credits et DB | 0/? | Not started | - |
 
