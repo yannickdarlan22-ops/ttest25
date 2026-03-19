@@ -28,10 +28,10 @@
 
 ### Auth & Credits Gate (AUTH)
 
-- [ ] **AUTH-01**: Le gate admin JWT rejette les tokens expirés/invalides avec 401
-- [ ] **AUTH-02**: Le gate API key utilisateur valide tier + crédits disponibles avant toute inférence
-- [ ] **AUTH-03**: `updateUserCredits()` fonctionne correctement (endpoint PUT /api/users/:id/credits)
-- [ ] **AUTH-04**: La déduction de crédits est atomique (pas de double-décompte)
+- [x] **AUTH-01**: Le gate admin JWT rejette les tokens expirés/invalides avec 401
+- [x] **AUTH-02**: Le gate API key utilisateur valide tier + crédits disponibles avant toute inférence
+- [x] **AUTH-03**: `updateUserCredits()` fonctionne correctement (endpoint PUT /api/users/:id/credits)
+- [x] **AUTH-04**: La déduction de crédits est atomique (pas de double-décompte)
 
 ### DB & Migrations (DB)
 
@@ -77,10 +77,10 @@
 | CONN-02 | Phase 2 | Complete |
 | CONN-03 | Phase 2 | Complete |
 | CONN-04 | Phase 2 | Complete |
-| AUTH-01 | Phase 3 | Pending |
-| AUTH-02 | Phase 3 | Pending |
-| AUTH-03 | Phase 3 | Pending |
-| AUTH-04 | Phase 3 | Pending |
+| AUTH-01 | Phase 3 | Complete |
+| AUTH-02 | Phase 3 | Complete |
+| AUTH-03 | Phase 3 | Complete |
+| AUTH-04 | Phase 3 | Complete |
 | DB-01 | Phase 3 | Pending |
 | DB-02 | Phase 3 | Pending |
 | DB-03 | Phase 3 | Pending |

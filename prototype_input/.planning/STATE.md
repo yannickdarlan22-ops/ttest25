@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-03-19T03:35:47.077Z"
+last_updated: "2026-03-19T12:47:16.731Z"
 progress:
   total_phases: 3
-  completed_phases: 2
-  total_plans: 5
-  completed_plans: 5
+  completed_phases: 3
+  total_plans: 7
+  completed_plans: 7
 ---
 
 # STATE — AI Fleet Control
@@ -23,8 +23,8 @@ progress:
 
 ## Current Position
 
-Phase: 03 (auth-credits-db) — NOT STARTED
-Plan: 1 of N
+Phase: 03 (auth-credits-et-db) — COMPLETE
+Plan: 2 of 2
 
 ## Phase Summary
 
@@ -32,7 +32,7 @@ Plan: 1 of N
 |-------|--------------|--------|
 | 1 — Frontend Crashes + Worker Detail | Fix liveApi.ts crashes, unblock Worker Detail page | COMPLETE (2/2 plans done) |
 | 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | COMPLETE (2/2 plans done) |
-| 3 — Auth, Credits et DB | Harden auth gates, fix credits, surface DB migration errors | Not started |
+| 3 — Auth, Credits et DB | Harden auth gates, fix credits, surface DB migration errors | COMPLETE (2/2 plans done) |
 
 ---
 
@@ -42,7 +42,7 @@ Plan: 1 of N
 
 - `liveApi.ts:204` — `API_BASE` undefined → ReferenceError on any Worker Detail load — **FIXED (01-01, b4ea9ad)**
 - `liveApi.ts:353` — `put()` undefined → ReferenceError on updateUserCredits() — **FIXED (01-01, b4ea9ad)**
-- `server.js:56-68` — DB migrations in bare `try/catch {}` — failures are invisible
+- `server.js:56-68` — DB migrations in bare `try/catch {}` — failures are invisible — **FIXED (03-01)**
 - `makeWorkerId()` (server.js) vs `deriveWorkerId()` (agent.js) — same contract, no test — fragile — **VERIFIED IDENTICAL (02-01, 207c13f)**
 - `agent.js:619` — `res.body?.approved` undefined in register response → approved always false — **FIXED (02-01, 207c13f)**
 
@@ -74,6 +74,9 @@ Plan: 1 of N
 | TypeScript check via vite build | Project has no tsconfig.json or standalone tsc — vite build (esbuild) is the compilation mechanism | 2026-03-19 |
 | Server authoritative for register response shape | agent.js reads status field (not approved boolean) from register response; heartbeat response correctly uses approved boolean | 2026-03-19 |
 | No code changes in Plan 02-02 | All heartbeat and offline detection logic was already correct — two valid timestamp patterns (Pattern A ms, Pattern B seconds) coexist consistently | 2026-03-19 |
+| No code changes in Plan 03-02 | All four AUTH requirements already satisfied — requireAdmin on 27 routes, hasCredits before enqueueJob, credits endpoint correct, single atomic deduction point | 2026-03-19 |
+| Use e.message?.includes('duplicate column') in migration catch | SQLite error messages vary by version but always contain this substring for re-adding existing columns; optional chaining handles wrapped error objects | 2026-03-19 |
+| DB-02/DB-03 audit-only — no code changes needed | All 17 inference_requests columns (10 base + 7 migration) verified against active SQL — no mismatch found | 2026-03-19 |
 
 ---
 
@@ -95,5 +98,5 @@ To resume work:
 ---
 
 *State initialized: 2026-03-19*
-*Last session: 2026-03-19T03:31:37Z — Completed 02-02-PLAN.md*
+*Last session: 2026-03-19T12:51:00Z — Completed 03-02-PLAN.md*
 *Milestone: v2.0 — Fiabilisation pipeline end-to-end*
