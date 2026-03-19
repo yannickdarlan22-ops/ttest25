@@ -1,6 +1,6 @@
 ﻿import { useParams } from "react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getWorkers, sendWorkerCommand, ejectWorker } from "../data/liveApi";
+import { getWorkers, getWorkerDetail, sendWorkerCommand, ejectWorker } from "../data/liveApi";
 import { EMPTY_WORKERS } from "../data/liveApi";
 import {
   Apple, MonitorIcon, ArrowLeft,
@@ -46,27 +46,68 @@ export function WorkerDetail() {
     Object.fromEntries(PARAM_DEFAULTS.map(p => [p.name, p.value]))
   );
 
+  
   useEffect(() => {
-    const load = async () => {
-      const ws = await getWorkers();
-      setWorkers(ws);
-      const w = ws.find((x:any)=>x.id===workerId);
-      if (w) {
-        const t = new Date();
-        const hh = String(t.getHours()).padStart(2,'0');
-        const mm = String(t.getMinutes()).padStart(2,'0');
-        const ss = String(t.getSeconds()).padStart(2,'0');
-        setHistory(prev => [...prev.slice(-29), { time: `${hh}:${mm}:${ss}`, cpu: Number(w.cpu||0), ram: Number(w.ram||0), gpu: Number(w.gpu||0), tokens: Number(w.tokensPerSec||0) }]);
+    let cancelled = false;
+    let inFlight = false;
+    let backoffMs = 500;
+
+    const tick = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const w = await getWorkerDetail(workerId as string);
+        if (!cancelled) {
+          // Keep a 1-item list so existing code continues to work.
+          setWorkers([w]);
+
+          const t = new Date();
+          const hh = String(t.getHours()).padStart(2,'0');
+          const mm = String(t.getMinutes()).padStart(2,'0');
+          const ss = String(t.getSeconds()).padStart(2,'0');
+          setHistory(prev => [...prev.slice(-29), { time: `${hh}:${mm}:${ss}`, cpu: Number((w as any).cpu||0), ram: Number((w as any).ram||0), gpu: Number((w as any).gpu||0), tokens: Number((w as any).tokensPerSec||0) }]);
+          backoffMs = 500;
+        }
+      } catch {
+        // keep stale data; just backoff a bit under load
+        backoffMs = Math.min(5000, Math.floor(backoffMs * 1.6));
+      } finally {
+        inFlight = false;
+        if (!cancelled) setTimeout(tick, backoffMs);
       }
     };
-    load();
-    const t = setInterval(load, 500);
-    return () => clearInterval(t);
+
+    tick();
+    return () => { cancelled = true; };
   }, [workerId]);
+
 
   const worker = workers.find((w) => w.id === workerId);
   const fallbackWorker = !worker ? workers.find((w) => (w.hostname && w.hostname === workerId) || (w.id||"").startsWith((workerId||"").slice(0,8))) : null;
   const effectiveWorker = worker || fallbackWorker;
+
+  const lastReqs = Array.isArray((effectiveWorker as any)?.lastRequests) ? (effectiveWorker as any).lastRequests : [];
+  const lastDur = lastReqs
+    .map((r:any, idx:number) => ({
+      idx: idx + 1,
+      time: (() => {
+        const ts = Number(r?.ts || 0);
+        if (!ts) return String(idx + 1);
+        const d = new Date(ts * 1000);
+        return d.toLocaleTimeString();
+      })(),
+      duration_ms: Number(r?.duration_ms || 0),
+      ts: Number(r?.ts || 0),
+      request_id: r?.request_id,
+      output_short: r?.output_short || r?.output,
+    }))
+    .filter((r:any) => r.duration_ms > 0)
+    .slice(0, 10)
+    .reverse();
+
+  const durSorted = [...lastDur].map(d => d.duration_ms).sort((a,b)=>a-b);
+  const durP50 = durSorted.length ? durSorted[Math.floor((durSorted.length-1)*0.5)] : 0;
+  const durP95 = durSorted.length ? durSorted[Math.floor((durSorted.length-1)*0.95)] : 0;
 
   // Stable chart shape â€” only recomputes when the live metric value changes.
   // Using a deterministic sine/cosine pattern so the chart doesn't flicker on
@@ -131,7 +172,7 @@ export function WorkerDetail() {
     );
   }
 
-  const PlatformIcon = platformIcons[worker.platform] ?? MonitorIcon;
+  const PlatformIcon = platformIcons[effectiveWorker.platform] ?? MonitorIcon;
 
   const tabs = [
     { id: "metrics",  label: "Metrics"  },
@@ -161,22 +202,22 @@ export function WorkerDetail() {
             <PlatformIcon className="w-6 h-6 text-[#6B7280]" />
             <h1 className="text-2xl text-[#111827]">{effectiveWorker.name}</h1>
             <span className={`px-3 py-1 text-xs rounded ${
-              worker.status === "running"  ? "bg-[#16A34A]/20 text-[#16A34A]"  :
-              worker.status === "crashed"  ? "bg-[#DC2626]/20 text-[#DC2626]"  :
-              worker.status === "draining" ? "bg-[#D97706]/20 text-[#D97706]"  :
+              effectiveWorker.status === "running"  ? "bg-[#16A34A]/20 text-[#16A34A]"  :
+              effectiveWorker.status === "crashed"  ? "bg-[#DC2626]/20 text-[#DC2626]"  :
+              effectiveWorker.status === "draining" ? "bg-[#D97706]/20 text-[#D97706]"  :
                                              "bg-[#0EA5E9]/20 text-[#0EA5E9]"
             }`}>
-              {worker.status.toUpperCase()}
+              {effectiveWorker.status.toUpperCase()}
             </span>
           </div>
           <div className="flex items-center gap-3 text-sm text-[#6B7280]">
-            <span>Platform: {worker.platform}</span>
+            <span>Platform: {effectiveWorker.platform}</span>
             <span>Â·</span>
-            <span>Network: {worker.networkType.toUpperCase()}</span>
+            <span>Network: {effectiveWorker.networkType.toUpperCase()}</span>
             <span>Â·</span>
-            <span>Type: {worker.workerType.toUpperCase()}</span>
+            <span>Type: {effectiveWorker.workerType.toUpperCase()}</span>
             <span>Â·</span>
-            <span>Agent v{worker.version || "?"}</span>
+            <span>Agent v{effectiveWorker.version || "?"}</span>
             <span>Â·</span>
             <span>{(effectiveWorker.ollamaRunning ?? effectiveWorker._ollamaRunning) ? "Ollama running" : "Ollama stopped"}</span>
             <span>•</span>
@@ -379,20 +420,20 @@ export function WorkerDetail() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[#111827]">Loaded in Memory</h3>
               <div className="text-sm text-[#6B7280]">
-                {worker.gpuVramTotal
-                  ? `VRAM: ${worker.gpuVramUsed ?? "?"}MB / ${worker.gpuVramTotal}MB`
+                {effectiveWorker.gpuVramTotal
+                  ? `VRAM: ${effectiveWorker.gpuVramUsed ?? "?"}MB / ${effectiveWorker.gpuVramTotal}MB`
                   : "VRAM: n/a"}
               </div>
             </div>
-            {worker.loadedModels.length === 0 ? (
+            {effectiveWorker.loadedModels.length === 0 ? (
               <div className="text-sm text-[#6B7280] py-4">No models currently loaded in memory.</div>
             ) : (
               <div className="space-y-3">
-                {worker.loadedModels.map((model: string) => (
+                {effectiveWorker.loadedModels.map((model: string) => (
                   <div key={model} className="flex items-center justify-between p-4 bg-[#F8FAFC] rounded-lg">
                     <div>
                       <div className="text-[#111827]">{model}</div>
-                      <div className="text-sm text-[#6B7280]">Loaded Â· {worker.activeInferences} active inferences</div>
+                      <div className="text-sm text-[#6B7280]">Loaded Â· {effectiveWorker.activeInferences} active inferences</div>
                     </div>
                     <button
                       onClick={() => runCmd(`unload_${model}`, "model_unload", { model })}
@@ -413,53 +454,86 @@ export function WorkerDetail() {
       )}
 
       {/* â”€â”€ Latency â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      
       {activeTab === "latency" && (
         <div className="space-y-6">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-            <h3 className="text-[#111827] mb-4">Latency Percentiles</h3>
-            <div className="grid grid-cols-3 gap-6">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 className="text-[#111827]">Latency (last executions)</h3>
+                <div className="text-xs text-[#6B7280] mt-1">Measured end-to-end (dispatch → worker reply). Spot warmup/outliers here.</div>
+              </div>
+              {durSorted.length > 0 && (durSorted[durSorted.length - 1] > Math.max(2000, durP50 * 3)) && (
+                <span className="text-xs px-2 py-1 rounded bg-[#D97706]/20 text-[#D97706]">Warmup / outlier</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
               {[
-                { label: "P50", value: worker.latencyP50, color: "#16A34A" },
-                { label: "P95", value: worker.latencyP95, color: "#D97706" },
-                { label: "P99", value: worker.latencyP99, color: "#DC2626" },
+                { label: "P50", value: durP50 || 0, color: "#16A34A" },
+                { label: "P95", value: durP95 || 0, color: "#D97706" },
+                { label: "MAX", value: durSorted.length ? durSorted[durSorted.length - 1] : 0, color: "#DC2626" },
               ].map(({ label, value, color }) => (
-                <div key={label} className="text-center p-6 bg-[#F8FAFC] rounded-lg">
-                  <div className="text-sm text-[#6B7280] mb-1">{label}</div>
-                  <div className="text-3xl" style={{ color }}>
-                    {value ? `${value}ms` : "â€”"}
+                <div key={label} className="p-4 bg-[#F8FAFC] rounded-lg border border-[#E5E7EB]">
+                  <div className="text-[11px] text-[#6B7280]">{label}</div>
+                  <div className="text-2xl mt-1" style={{ color }}>
+                    {value ? `${(value / 1000).toFixed(2)}s` : "—"}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
 
-          <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-            <h3 className="text-[#111827] mb-4">Network</h3>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="flex justify-between p-3 bg-[#F8FAFC] rounded">
-                <span className="text-[#6B7280]">Latency to LB</span>
-                <span className="text-[#111827]">
-                  {worker.latencyToLb ? `${worker.latencyToLb}ms` : "â€”"}
-                </span>
-              </div>
-              <div className="flex justify-between p-3 bg-[#F8FAFC] rounded">
-                <span className="text-[#6B7280]">Network type</span>
-                <span className="text-[#111827]">{worker.networkType.toUpperCase()}</span>
-              </div>
-              <div className="flex justify-between p-3 bg-[#F8FAFC] rounded">
-                <span className="text-[#6B7280]">Error rate</span>
-                <span className="text-[#111827]">{worker.errorRate ?? 0}%</span>
-              </div>
-              <div className="flex justify-between p-3 bg-[#F8FAFC] rounded">
-                <span className="text-[#6B7280]">Tokens/sec</span>
-                <span className="text-[#111827]">{worker.tokensPerSec ?? 0}</span>
-              </div>
+            <div className="mt-6">
+              {lastDur.length > 0 ? (
+                <ResponsiveContainer width="100%" height={180}>
+                  <AreaChart data={lastDur}>
+                    <defs>
+                      <linearGradient id="durGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#2563EB" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+                    <XAxis dataKey="time" stroke="#6B7280" />
+                    <YAxis stroke="#6B7280" tickFormatter={(v) => `${(Number(v) / 1000).toFixed(1)}s`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [`${(Number(v) / 1000).toFixed(2)}s`, "duration"]} />
+                    <Area type="monotone" dataKey="duration_ms" stroke="#2563EB" fill="url(#durGradient)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-sm text-[#6B7280] bg-[#F8FAFC] rounded p-4 border border-[#E5E7EB]">No recent executions yet.</div>
+              )}
             </div>
+
+            {lastReqs.length > 0 && (
+              <div className="mt-6">
+                <div className="text-xs text-[#6B7280] mb-2">Latest outputs</div>
+                <div className="space-y-2">
+                  {lastReqs.slice(0, 5).map((r: any, i: number) => {
+                    const ts = Number(r?.ts || 0);
+                    const hh = ts ? new Date(ts * 1000).toLocaleTimeString() : "";
+                    const dms = Number(r?.duration_ms || 0);
+                    const out = String(r?.output_short || r?.output || "").trim();
+                    return (
+                      <div key={r.request_id || i} className="bg-[#F8FAFC] rounded border border-[#E5E7EB] p-3">
+                        <div className="flex items-center justify-between text-[11px] text-[#6B7280] mb-1">
+                          <span className="font-mono">{hh || r.request_id || "req"}</span>
+                          <span className="font-mono">{dms ? `${(dms / 1000).toFixed(2)}s` : "—"}</span>
+                        </div>
+                        <div className="text-sm text-[#111827] leading-snug overflow-hidden" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as any }} title={out}>
+                          {out || "—"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* â”€â”€ Playbook â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+{/* â”€â”€ Playbook â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "playbook" && (
         <div className="bg-white rounded-lg border border-[#E5E7EB] p-8 text-center">
           <div className="text-[#6B7280] text-sm">
@@ -477,7 +551,7 @@ export function WorkerDetail() {
             Remote log streaming is not yet implemented.
           </div>
           <div className="text-center py-8 text-[#6B7280] text-sm">
-            No remote logs available for <strong>{worker.name}</strong>.
+            No remote logs available for <strong>{effectiveWorker.name}</strong>.
           </div>
           <div className="mt-4 p-4 bg-[#E2E8F0] rounded text-xs text-[#475569] font-mono">
             # To view logs locally on the worker machine:<br />
@@ -492,7 +566,7 @@ export function WorkerDetail() {
       {activeTab === "chaos" && (
         <div className="space-y-4">
           <div className="bg-white rounded-lg border border-[#E5E7EB] p-6">
-            <h3 className="text-[#111827] mb-4">Chaos Actions â€” {worker.name}</h3>
+            <h3 className="text-[#111827] mb-4">Chaos Actions â€" {effectiveWorker.name}</h3>
             <div className="grid grid-cols-2 gap-4">
               {[
                 { key: "ping",     cmd: "ping",           label: "Health Check",    desc: "Verify agent responsiveness",          color: "#2563EB" },
