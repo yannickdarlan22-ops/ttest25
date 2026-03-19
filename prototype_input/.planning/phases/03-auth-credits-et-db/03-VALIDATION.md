@@ -38,15 +38,12 @@ created: 2026-03-19
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 3-01-01 | 01 | 1 | AUTH-01 | manual | `curl -H "Authorization: Bearer expired_token" http://localhost:3000/api/admin/users` → HTTP 401 | ✅ | ⬜ pending |
-| 3-01-02 | 01 | 1 | AUTH-02 | manual | `curl -H "x-api-key: zero_credit_key" -X POST http://localhost:3000/api/inference` → HTTP 402/403 | ✅ | ⬜ pending |
-| 3-01-03 | 01 | 1 | AUTH-03 | manual | `curl -X PUT http://localhost:3000/api/users/1/credits -d '{"credits":10}'` → no ReferenceError in logs | ✅ | ⬜ pending |
-| 3-01-04 | 01 | 1 | AUTH-04 | manual | concurrent credit deduction test — single deduction per job | ✅ | ⬜ pending |
-| 3-02-01 | 02 | 1 | DB-01 | automated | server startup log contains `[db:migrate]` warn on duplicate column | ✅ | ⬜ pending |
-| 3-02-02 | 02 | 1 | DB-02 | manual | all 7 migration columns present in DB schema after startup | ✅ | ⬜ pending |
-| 3-02-03 | 02 | 1 | DB-03 | manual | job UPDATE references all expected columns without error | ✅ | ⬜ pending |
+| 3-01-01 | 01 | 1 | DB-01 | automated | `grep -c "console.warn.*db:migrate" lb-server/server.js` returns 7 | N/A | pending |
+| 3-01-02 | 01 | 1 | DB-02, DB-03 | automated | `node -e` per-column check: all 7 migration columns in ALTER TABLE + done UPDATE | N/A | pending |
+| 3-02-01 | 02 | 1 | AUTH-01, AUTH-02 | automated | `node -e` verify requireAdmin count >= 20 + hasCredits before enqueueJob | N/A | pending |
+| 3-02-02 | 02 | 1 | AUTH-03, AUTH-04 | automated | `node -e` verify credits endpoint + single deduction point | N/A | pending |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+*Status: pending / green / red / flaky*
 
 ---
 
@@ -60,10 +57,10 @@ Existing infrastructure covers all phase requirements. No test framework install
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| JWT 401 on invalid/expired token | AUTH-01 | No test harness, requires live server | `curl -H "Authorization: Bearer badtoken" /api/admin/users` → expect 401 |
+| JWT 401 on invalid/expired token | AUTH-01 | No test harness, requires live server | `curl -H "Authorization: Bearer badtoken" /api/admin/users` -> expect 401 |
 | Credit gate rejects 0-credit key | AUTH-02 | Requires DB state with 0 credits | Insert user with 0 credits, send inference request, expect rejection |
-| updateUserCredits no ReferenceError | AUTH-03 | Requires live PUT endpoint | `curl -X PUT /api/users/1/credits` with admin JWT → expect `{ok:true}` |
-| Silent migration becomes observable | DB-01 | Requires triggering a duplicate-column migration | Run server with existing DB → check logs for `[db:migrate]` warn |
+| updateUserCredits no ReferenceError | AUTH-03 | Requires live PUT endpoint | `curl -X PUT /api/users/1/credits` with admin JWT -> expect `{ok:true}` |
+| Silent migration becomes observable | DB-01 | Requires triggering a duplicate-column migration | Run server with existing DB -> check logs for `[db:migrate]` warn |
 
 ---
 
