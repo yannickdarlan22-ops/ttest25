@@ -30,7 +30,7 @@ const execAsync = promisify(exec);
 // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Constants Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 const AGENT_VERSION     = '1.0.0';
 const INFER_PORT        = 8091;
-const HEARTBEAT_MS      = 1_000;
+const HEARTBEAT_MS      = 4_000;   // 4s — cohérent avec WORKER_OFFLINE_AFTER_MS=15s du LB (3 battements manqués)
 const REGISTER_RETRY_MS = 10_000;
 const OLLAMA_HOST       = '127.0.0.1';
 const OLLAMA_PORT       = 11434;
@@ -616,7 +616,7 @@ async function register(quiet = false) {
 
     if (res.status === 200 || res.status === 201) {
       registered = true;
-      approved   = res.body?.approved === true;
+      approved   = res.body?.status === "approved";
       return true;
     }
     if (res.status === 401 || res.status === 403) {
@@ -729,12 +729,38 @@ async function handleInfer(req, res) {
       let outBytes = 0;
       ollamaRes.on("data", (chunk) => { outBytes += Buffer.byteLength(chunk); });
 
-      res.writeHead(ollamaRes.statusCode, {
-        'Content-Type': ollamaRes.headers['content-type'] || 'application/json',
-      });
-      ollamaRes.pipe(res);
-      ollamaRes.on("end", () => {
+      
+      if (payload.stream === true) {
+        res.writeHead(ollamaRes.statusCode, {
+          'Content-Type': ollamaRes.headers['content-type'] || 'application/json',
+        });
+        ollamaRes.pipe(res);
+        ollamaRes.on('end', () => {
+          const durMs = Math.max(1, Date.now() - inferStart);
+          _latSamples.push(durMs);
+          if (_latSamples.length > 50) _latSamples.shift();
+          const sorted=[..._latSamples].sort((a,b)=>a-b);
+          lastLatencyP50 = sorted[Math.floor(sorted.length*0.5)] || durMs;
+          activeInferencesCurrent = Math.max(0, activeInferencesCurrent - 1);
+        });
+        return;
+      }
+
+      // Non-stream: buffer, parse JSON, attach metrics.
+      const chunks = [];
+      ollamaRes.on('data', (chunk) => { chunks.push(chunk); });
+      ollamaRes.on('end', () => {
         const durMs = Math.max(1, Date.now() - inferStart);
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let obj;
+        try { obj = JSON.parse(raw); } catch { obj = { raw }; }
+
+        // attach timing metrics
+        obj._metrics = obj._metrics || {};
+        obj._metrics.ollama_ms = durMs;
+
+        // update rolling stats
+        const outBytes = Buffer.byteLength(raw);
         const estTokens = Math.max(1, Math.round(outBytes / 4));
         const tps = (estTokens * 1000) / durMs;
         _tpsSamples.push(tps);
@@ -747,7 +773,15 @@ async function handleInfer(req, res) {
         lastLatencyP50 = sorted[Math.floor(sorted.length*0.5)] || durMs;
 
         activeInferencesCurrent = Math.max(0, activeInferencesCurrent - 1);
+
+        const bodyOut = JSON.stringify(obj);
+        res.writeHead(ollamaRes.statusCode, {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(bodyOut),
+        });
+        res.end(bodyOut);
       });
+
     });
 
     ollamaReq.on('error', (err) => {
@@ -994,7 +1028,8 @@ async function main() {
   while (!regOk) {
     retries++;
     process.stdout.write(`\r  ${c.yellow}Ã¢Å¡Â ${c.reset}  Load Balancer         Tentative ${retries} dans ${REGISTER_RETRY_MS / 1000}s... ${c.dim}(${config.lb_url})${c.reset}  `);
-    await new Promise(r => setTimeout(r, REGISTER_RETRY_MS));
+    const delayMs = Math.min(REGISTER_RETRY_MS * retries, 60_000);
+    await new Promise(r => setTimeout(r, delayMs));
     regOk = await register(true);
   }
   process.stdout.write('\x1b[2K\r');
