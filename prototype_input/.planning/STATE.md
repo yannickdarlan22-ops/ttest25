@@ -1,5 +1,87 @@
-# STATE
+# STATE — AI Fleet Control
 
-Milestone: UX-polish
-Status: Initialisé
-Blocages connus: worker detail cassé (API_BASE non défini), instabilités LB/worker à confirmer.
+## Project Reference
+
+**Core value:** Le pipeline LB → Worker → Ollama doit fonctionner de manière fiable — les crashs silencieux et les déconnexions non gérées rendent le système inutilisable.
+**Milestone:** v2.0 — Fiabilisation pipeline end-to-end
+**Constraint:** No UX changes — stability fixes only. No new features.
+
+---
+
+## Current Position
+
+**Current phase:** Phase 1 — Frontend Crashes + Worker Detail
+**Current plan:** None (not started)
+**Phase status:** Not started
+**Milestone status:** Not started
+
+```
+Progress: [ Phase 1 ] → [ Phase 2 ] → [ Phase 3 ]
+              ^
+           (start here)
+```
+
+---
+
+## Phase Summary
+
+| Phase | Goal (short) | Status |
+|-------|--------------|--------|
+| 1 — Frontend Crashes + Worker Detail | Fix liveApi.ts crashes, unblock Worker Detail page | Not started |
+| 2 — Connectivité Worker-LB | Stable registration / heartbeat / offline pipeline | Not started |
+| 3 — Auth, Credits et DB | Harden auth gates, fix credits, surface DB migration errors | Not started |
+
+---
+
+## Accumulated Context
+
+### Known Critical Bugs (pre-existing, from codebase analysis)
+
+- `liveApi.ts:204` — `API_BASE` undefined → ReferenceError on any Worker Detail load
+- `liveApi.ts:353` — `put()` undefined → ReferenceError on updateUserCredits()
+- `server.js:56-68` — DB migrations in bare `try/catch {}` — failures are invisible
+- `makeWorkerId()` (server.js) vs `deriveWorkerId()` (agent.js) — same contract, no test — fragile
+
+### Key Technical Constraints
+
+- Node 22+ required for `node:sqlite` — do not downgrade
+- No destructive DB migrations — additive ALTER TABLE only
+- Each fix must be committed separately with a clear message
+- No UX changes (no layout, color, or component modifications)
+
+### Architecture Quick Reference
+
+- Frontend API layer: `src/app/data/liveApi.ts` — single file for all HTTP calls
+- LB Server: `lb-server/server.js` — Fastify + SQLite (Node 22+, port 8090)
+- Worker Agent: `worker-agent/agent.js` — heartbeat every 4s, port 8091
+- Worker offline threshold: `WORKER_OFFLINE_AFTER_MS = 15_000`
+- Admin JWT: 8h expiry, stored in `~/.lb-server/.jwt_secret`
+
+### Decisions Log
+
+| Decision | Rationale | Date |
+|----------|-----------|------|
+| Phase 1 = CRASH + DETAIL together | DETAIL-01..04 are directly unblocked by fixing CRASH-01..03 — same file, same delivery boundary | 2026-03-19 |
+| Phase 2 independent of Phase 3 | CONN fixes (server.js + agent.js behavior) do not depend on auth/DB fixes | 2026-03-19 |
+| Phase 3 depends on Phase 1 only | Auth gate relies on updateUserCredits() (fixed in Phase 1 via CRASH-02) | 2026-03-19 |
+
+---
+
+## Blockers
+
+None at start. Known risk: worker ID formula mismatch (CONN-04) requires side-by-side comparison of server.js and agent.js — may surface deeper divergence.
+
+---
+
+## Session Continuity
+
+To resume work:
+1. Read `.planning/ROADMAP.md` to confirm current phase
+2. Read `.planning/phases/` for active plan (if any)
+3. Check phase status in progress table above
+4. Continue from current plan step
+
+---
+
+*State initialized: 2026-03-19*
+*Milestone: v2.0 — Fiabilisation pipeline end-to-end*

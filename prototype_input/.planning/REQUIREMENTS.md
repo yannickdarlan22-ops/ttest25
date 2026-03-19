@@ -1,0 +1,95 @@
+# Requirements: AI Fleet Control
+
+**Defined:** 2026-03-19
+**Milestone:** v2.0 — Fiabilisation pipeline end-to-end
+**Core Value:** Le pipeline LB → Worker → Ollama doit fonctionner de manière fiable
+
+## v2 Requirements
+
+### Crashes Runtime (CRASH)
+
+- [ ] **CRASH-01**: `getWorkerDetail()` ne crash plus — `API_BASE` remplacé par `API` (liveApi.ts:204)
+- [ ] **CRASH-02**: `updateUserCredits()` ne crash plus — `put()` défini ou remplacé (liveApi.ts:353)
+- [ ] **CRASH-03**: Toute fonction dans `liveApi.ts` référence uniquement des symboles définis
+
+### Worker Detail (DETAIL)
+
+- [ ] **DETAIL-01**: La page Worker Detail s'ouvre sans erreur pour tout worker existant
+- [ ] **DETAIL-02**: Métriques CPU/RAM/GPU affichées correctement depuis l'API
+- [ ] **DETAIL-03**: Statut online/offline/pending reflète l'état réel du worker
+- [ ] **DETAIL-04**: Dernières requêtes du worker affichées (last_requests)
+
+### Connexion Worker ↔ LB (CONN)
+
+- [ ] **CONN-01**: Un worker peut s'enregistrer et être approuvé sans erreur
+- [ ] **CONN-02**: Le heartbeat worker maintient le statut "online" correctement
+- [ ] **CONN-03**: Un worker non-heartbeating passe offline après 15s (WORKER_OFFLINE_AFTER_MS)
+- [ ] **CONN-04**: La formule worker ID est identique dans server.js et agent.js (SHA256)
+
+### Auth & Credits Gate (AUTH)
+
+- [ ] **AUTH-01**: Le gate admin JWT rejette les tokens expirés/invalides avec 401
+- [ ] **AUTH-02**: Le gate API key utilisateur valide tier + crédits disponibles avant toute inférence
+- [ ] **AUTH-03**: `updateUserCredits()` fonctionne correctement (endpoint PUT /api/users/:id/credits)
+- [ ] **AUTH-04**: La déduction de crédits est atomique (pas de double-décompte)
+
+### DB & Migrations (DB)
+
+- [ ] **DB-01**: Les migrations ALTER TABLE critiques sont vérifiées au démarrage (log si échec)
+- [ ] **DB-02**: Le schéma DB final correspond aux colonnes utilisées dans les requêtes actives
+- [ ] **DB-03**: Aucune colonne référencée en code n'est absente du schéma
+
+## v3 Requirements (Deferred)
+
+### Tests
+
+- **TEST-01**: Tests unitaires pour normalizeWorker(), normalizeStats(), normalizeUser()
+- **TEST-02**: Test de cohérence makeWorkerId() server.js ↔ deriveWorkerId() agent.js
+- **TEST-03**: Tests d'intégration auth middleware (JWT + worker token)
+
+### Performance
+
+- **PERF-01**: SQLite asynchrone (ne bloque pas l'event loop Fastify sous charge)
+- **PERF-02**: Pagination sur /api/workers et /api/inference/history
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Modifications UX/design | v2 = stabilité uniquement, pas de régression visuelle |
+| Nouvelles features | Chaos engineering, nouveaux tiers, etc. — v3+ |
+| Support Linux/Mac | Windows first, multi-OS v3+ |
+| WebSocket/SSE | Polling suffisant pour prototype |
+| Tests automatisés | Souhaitable mais v3 |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| CRASH-01 | Phase 1 | Pending |
+| CRASH-02 | Phase 1 | Pending |
+| CRASH-03 | Phase 1 | Pending |
+| DETAIL-01 | Phase 1 | Pending |
+| DETAIL-02 | Phase 1 | Pending |
+| DETAIL-03 | Phase 1 | Pending |
+| DETAIL-04 | Phase 1 | Pending |
+| CONN-01 | Phase 2 | Pending |
+| CONN-02 | Phase 2 | Pending |
+| CONN-03 | Phase 2 | Pending |
+| CONN-04 | Phase 2 | Pending |
+| AUTH-01 | Phase 3 | Pending |
+| AUTH-02 | Phase 3 | Pending |
+| AUTH-03 | Phase 3 | Pending |
+| AUTH-04 | Phase 3 | Pending |
+| DB-01 | Phase 3 | Pending |
+| DB-02 | Phase 3 | Pending |
+| DB-03 | Phase 3 | Pending |
+
+**Coverage:**
+- v2 requirements: 18 total
+- Mapped to phases: 18
+- Unmapped: 0 ✓
+
+---
+*Requirements defined: 2026-03-19*
+*Last updated: 2026-03-19 — traceability confirmed after ROADMAP.md creation*
